@@ -147,6 +147,7 @@
         <button class="tabbtn" id="tabBtn-records" onclick="switchTab('records')">📋 訂單記錄</button>
         <button class="tabbtn" id="tabBtn-byitem" onclick="switchTab('byitem')">📦 按產品檢視</button>
         <button class="tabbtn" id="tabBtn-stock" onclick="switchTab('stock')">📦 庫存</button>
+        <button class="tabbtn" id="tabBtn-receive" onclick="switchTab('receive')">🚚 收貨確認</button>
       </div>
       <div><span id="userLabel"></span><button id="logoutBtn" onclick="logout()">登出</button></div>
     </header>
@@ -324,6 +325,9 @@
   <div id="panel-stock" class="tabpanel" style="display:none;">
     <iframe class="tabframe" id="frame-stock" title="庫存"></iframe>
   </div>
+  <div id="panel-receive" class="tabpanel" style="display:none;">
+    <iframe class="tabframe" id="frame-receive" title="收貨確認"></iframe>
+  </div>
 </div>
 
 <script>
@@ -488,14 +492,14 @@ function switchTab(name){
   // 門店撳唔到報表／按產品檢視：就算直接叫 switchTab 都會跌返去落單
   if (s.role !== "admin" && (name === "report" || name === "byitem")) name = "order";
   currentTab = name;
-  ["order", "report", "records", "byitem", "stock"].forEach(function(t){
+  ["order", "report", "records", "byitem", "stock", "receive"].forEach(function(t){
     var p = document.getElementById("panel-" + t);
     if (p) p.style.display = (t === name) ? "block" : "none";
     var b = document.getElementById("tabBtn-" + t);
     if (b) b.className = "tabbtn" + (t === name ? " active" : "");
   });
   // iframe 分頁第一次打開先至載入（登入後先載，等舊快取頁面唔會喺登入前就用咗舊登入狀態）
-  var frames = { order: "bettereat-order.html", records: "bettereat-order-records.html", byitem: "bettereat-by-item.html", stock: "bettereat-stock.html" };
+  var frames = { order: "bettereat-order.html", records: "bettereat-order-records.html", byitem: "bettereat-by-item.html", stock: "bettereat-stock.html", receive: "bettereat-receive-confirm.html" };
   if (frames[name] && !frameLoaded[name]) {
     frameLoaded[name] = true;
     var f = document.getElementById("frame-" + name);

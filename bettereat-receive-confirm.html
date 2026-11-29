@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BETTEREAT 收貨確認</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b5fa5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="BETTEREAT 收貨">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang HK", "Microsoft JhengHei", sans-serif; background: #f2f5f8; color: #22303e; padding-bottom: 40px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 32px; }
+  header.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; row-gap: 8px; padding: 14px 0; background: rgba(242,245,248,.96); border-bottom: 1px solid #dde7ef; }
+  header.top .brand { font-size: 20px; font-weight: 700; letter-spacing: .5px; }
+  header.top .brand span { color: #0b5fa5; }
+  .who { font-size: 13px; color: #4a6076; font-weight: 700; white-space: nowrap; }
+  .meta { color: #71879a; font-size: 13px; margin: 14px 0; line-height: 1.6; }
+  .note { background: #eef5fb; border: 1px solid #bcd6ea; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #4a6076; margin-bottom: 14px; line-height: 1.7; }
+  .err { color: #b3402e; font-size: 14px; line-height: 1.7; min-height: 20px; margin: 8px 0; }
+  .okmsg { color: #3f6b3e; font-size: 14px; font-weight: 700; line-height: 1.7; min-height: 20px; margin: 8px 0; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 2px 10px rgba(20,50,80,.06); margin-bottom: 14px; border-top: 3px solid #0b5fa5; }
+  .card.done { border-top-color: #3f6b3e; opacity: .85; }
+  .card h3 { font-size: 17px; margin-bottom: 6px; }
+  .card h3 .no { font-size: 12px; color: #71879a; font-weight: 400; margin-left: 6px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #eef5fb; color: #0a4f85; border: 1px solid #bcd6ea; }
+  .badge.done { background: #e6f2e6; color: #3f6b3e; border-color: #9dc89d; }
+  .badge.warn { background: #fdf3e3; color: #8a5a00; border-color: #e8c87a; }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 15px; margin: 10px 0; }
+  .kv .k { color: #71879a; font-size: 13px; }
+  .kv .v { font-weight: 700; font-size: 17px; }
+  .kv .v.ai { color: #0a4f85; }
+  .qtyrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+  .qtyrow label { font-size: 14px; color: #4a6076; }
+  .qtyrow input[type="number"] { width: 110px; padding: 10px; font-size: 17px; border: 1.5px solid #ccd9e4; border-radius: 10px; background: #fff; text-align: center; }
+  .qtyrow input[type="number"]:focus { outline: none; border-color: #0b5fa5; }
+  .diff { font-size: 14px; font-weight: 700; }
+  .diff.bad { color: #b3402e; }
+  .diff.ok { color: #3f6b3e; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .xbtn { padding: 10px 16px; font-size: 14px; border: 1px solid #0b5fa5; color: #0a4f85; background: #eef5fb; border-radius: 10px; cursor: pointer; }
+  .xbtn.primary { color: #fff; background: linear-gradient(135deg, #1c74b2, #0b5fa5); border: none; font-weight: 700; }
+  .xbtn.danger { color: #b3402e; border-color: #b3402e; background: #fff; }
+  .xbtn:disabled { opacity: .45; cursor: not-allowed; }
+  .xbtn.small { padding: 6px 10px; font-size: 13px; }
+  .photopreview { max-width: 100%; max-height: 220px; border-radius: 10px; border: 1px solid #ccd9e4; margin-top: 10px; display: none; }
+  .photostatus { font-size: 13px; color: #4a6076; margin-top: 8px; line-height: 1.6; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .controls label { font-size: 13px; color: #4a6076; }
+  .controls input, .controls select { padding: 9px 10px; font-size: 14px; border: 1px solid #ccd9e4; border-radius: 10px; background: #fff; }
+  .fields { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .fields label { font-size: 13px; color: #4a6076; display: block; margin-bottom: 2px; }
+  .fields input, .fields select { width: 100%; padding: 10px; font-size: 15px; border: 1px solid #ccd9e4; border-radius: 10px; background: #fff; }
+  .fields .full { grid-column: 1 / -1; }
+  .cartbtn { background: #fff; border: 1px solid #ccd9e4; color: #4a6076; padding: 6px 14px; border-radius: 20px; font-size: 13px; cursor: pointer; }
+  @media (max-width: 640px) { .fields { grid-template-columns: 1fr; } .kv { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="mainWrap" style="display:none;">
+  <header class="top">
+    <div class="brand">🍰 BETTEREAT <span>收貨確認</span></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <label style="font-size:13px;color:#4a6076;" for="topStoreSel">門店：</label>
+      <select id="topStoreSel" onchange="onStoreChange()" style="padding:9px 10px;font-size:14px;border:1px solid #ccd9e4;border-radius:10px;background:#fff;"></select>
+      <span class="who" id="loginWho"></span>
+      <button class="cartbtn" onclick="location.href='bettereat-order.html'">← 返訂購頁</button>
+    </div>
+  </header>
+
+  <div class="meta">門店收貨確認：睇今日分咗幾多貨，影收貨紙張相，填實際收到幾多件，確認入帳。任何門店職員登入就做到，唔使管理員密碼。</div>
+
+  <div class="note">💡 用法：每款貨影一張收貨紙張相（紙攤平、鏡頭正上方、成頁入鏡），上載後飛書 AI 會認數量（要等一陣，AI 數只係參考）；喺「實際收到」填返真實收咗幾多件，再撳「✓ 確認收貨」入帳。如果同分配數量唔同，系統會標做「數量不符」。乜都冇收到就撳「未收到」。再上載相會取代舊相。</div>
+
+  <div class="controls">
+    <label for="recvDate">日期：</label>
+    <input type="date" id="recvDate" onchange="loadReceiveList()">
+    <button class="xbtn" onclick="loadReceiveList()">🔄 重新載入</button>
+  </div>
+  <div class="err" id="recvStatus"></div>
+  <div id="recvList"></div>
+
+  <div class="card">
+    <h3>➕ 加一項收貨</h3>
+    <div class="note" style="margin-bottom:10px;">收到未列出嚟嘅貨，先喺呢度加一行，再影相確認。</div>
+    <div class="fields">
+      <div><label>產品</label><select id="recvAddProductSel"></select></div>
+      <div><label>應收數量（上午送貨量，可空）</label><input type="number" id="recvAddQty" step="1" min="0" placeholder="可空"></div>
+      <div><label>批次</label><input type="text" id="recvAddBatch" placeholder="可空，例如 20261129-A"></div>
+      <div><label>備註</label><input type="text" id="recvAddRemarks" placeholder="可空"></div>
+    </div>
+    <div style="margin-top:12px;"><button class="xbtn primary" onclick="submitReceiveRow()">加一項</button></div>
+    <div class="err" id="recvAddStatus"></div>
+  </div>
+  <div class="meta" style="text-align:center;">數據來源：BETTEREAT 飛書系統 · 收貨記錄喺飛書「店舖影相收貨」表</div>
+</div>
+
+<script>
+// ===== BETTEREAT 門店收貨確認 v2（第 6 頁，2026-11-29）=====
+// 門店版收貨：列出今日分配（上午送貨量）、影收貨紙張相（Worker 經 Drive 上載去
+// 飛書附件欄，AI Image Understanding shortcut 認數量）、職員填實收數、確認入帳。
+// 寫入用現有 Worker action：receiveList／receivePhoto／receiveUpdate／
+// receiveComplete／receiveStatus／receiveSubmit。登入沿用訂購頁（LOGIN_KEY 共用）。
+// 未登入就返訂購頁登入（同記錄頁做法）。
+var V2_WORKER_URL = "https://bettereat-sales-proxy.it-e1c.workers.dev";
+var PRODUCTS_SITE_URL = "https://www.newvision-tech.com.hk/bettereat_products.json";
+var PRODUCTS_URL = V2_WORKER_URL + "/data/products";
+var LOGIN_KEY = "bettereat_order_login";
+var SHOP_LABELS = ["謝斐 (MJF)", "淘大 (MAP)", "Aeon (MKH)", "將軍澳 (MMCP)"];
+var SHOP_CODES = { "謝斐 (MJF)": "MJF", "淘大 (MAP)": "MAP", "Aeon (MKH)": "MKH", "將軍澳 (MMCP)": "MMCP" };
+var products = [];
+var recvRows = {}; // record_id -> row（receiveList 回嚟嗰份，驗數量／狀態用）
+var recvLoaded = false;
+var aiPollers = {}; // record_id -> interval id
+
+function esc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function pick(r){ for (var i = 1; i < arguments.length; i++) { var v = r[arguments[i]]; if (v !== undefined && v !== null && v !== "") return v; } return ""; }
+function todayStr(){
+  var d = new Date();
+  function p2(n){ return (n < 10 ? "0" : "") + n; }
+  return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+}
+function errText(e){
+  if (!e) return "未知錯誤";
+  if (e === "network") return "連唔到伺服器，請檢查網絡後再試。";
+  if (e === "table_not_configured") return "伺服器未設定好收貨表格，請聯絡管理員。";
+  if (e === "bad_qty") return "數量唔啱（要 0–9999 嘅整數）。";
+  if (e === "bad_image") return "相片格式唔啱（要 JPEG／PNG，唔可以太大）。";
+  if (e === "bad_status") return "收貨狀態唔啱。";
+  if (e === "not_found") return "搵唔到呢行收貨記錄，可能已經喺飛書刪咗。";
+  if (e === "bad_store") return "門店唔啱。";
+  if (e === "not_opened") return "呢個功能喺新系統未開通（重建中），請稍後再試。";
+  return String(e);
+}
+function callWorker(action, payload){
+  var body = { action: action };
+  if (payload) for (var k in payload) body[k] = payload[k];
+  return fetch(V2_WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(function(res){ return res.json(); })
+    .then(function(j){
+      if (j && j.error === "not_implemented_in_v2_phase1") return { ok: false, error: "not_opened" };
+      return j;
+    })
+    .catch(function(){ return { ok: false, error: "network" }; });
+}
+
+// ===== 登入（共用訂購頁 LOGIN_KEY；未登入返訂購頁）=====
+function getLoginSession(){
+  try {
+    var raw = localStorage.getItem(LOGIN_KEY);
+    if (!raw) return null;
+    var s = JSON.parse(raw);
+    if (s && s.role === "admin") return s;
+    if (s && s.role === "shop" && SHOP_LABELS.indexOf(s.shop) >= 0) return s;
+    return null;
+  } catch (e) { return null; }
+}
+function isAdmin(){ var s = getLoginSession(); return !!(s && s.role === "admin"); }
+function currentStore(){
+  var el = document.getElementById("topStoreSel");
+  return el ? (el.value || "") : "";
+}
+function unlockPage(){
+  var s = getLoginSession();
+  if (!s) { location.replace("bettereat-order.html"); return; }
+  var w = document.getElementById("mainWrap");
+  if (w) w.style.display = "block";
+  var who = document.getElementById("loginWho");
+  if (who) who.textContent = s.role === "admin" ? "已登入：管理員（可自由轉店）" : "已登入：" + s.shop;
+  var sel = document.getElementById("topStoreSel");
+  if (sel) {
+    if (s.role === "admin") {
+      sel.innerHTML = '<option value="">全部門店</option>' + SHOP_LABELS.map(function(l){ return '<option value="' + esc(l) + '">' + esc(l) + '</option>'; }).join("");
+      sel.disabled = false;
+      sel.value = "";
+    } else {
+      sel.innerHTML = '<option value="' + esc(s.shop) + '">' + esc(s.shop) + '</option>';
+      sel.disabled = true;
+      sel.value = s.shop;
+    }
+  }
+  var d = document.getElementById("recvDate");
+  if (d) d.value = todayStr();
+  loadProducts().then(function(){ loadReceiveList(); });
+}
+function onStoreChange(){ loadReceiveList(); }
+
+// ===== 產品目錄（加一項收貨用）=====
+function loadProducts(){
+  return fetch(PRODUCTS_URL + "?t=" + Date.now()).then(function(r){ if (!r.ok) throw new Error("http " + r.status); return r.json(); }).catch(function(){
+    return fetch(PRODUCTS_SITE_URL + "?t=" + Date.now()).then(function(r){ return r.json(); });
+  }).then(function(j){
+    var list = (j && j.products) || [];
+    products = list.filter(function(p){ return p && p.product_code; }).map(function(p){
+      return { code: p.product_code, name: p.product_name };
+    });
+    var sel = document.getElementById("recvAddProductSel");
+    if (sel) sel.innerHTML = '<option value="">— 請選擇產品 —</option>' + products.map(function(p){
+      return '<option value="' + esc(p.code) + '">' + esc(p.name) + '</option>';
+    }).join("");
+  }).catch(function(){ products = []; });
+}
+
+// ===== 收貨列表 =====
+function loadReceiveList(){
+  var st = document.getElementById("recvStatus");
+  if (st) st.textContent = "載入緊…";
+  var payload = {};
+  var store = currentStore();
+  if (store) payload.store = store;
+  var d = document.getElementById("recvDate");
+  if (d && d.value) payload.date = d.value;
+  return callWorker("receiveList", payload).then(function(j){
+    if (!j || !j.ok) {
+      if (st) st.textContent = "載入收貨記錄失敗：" + errText(j && j.error) + (recvLoaded ? "（顯示緊舊記錄。）" : "");
+      return;
+    }
+    recvLoaded = true;
+    renderReceiveList(j.records || []);
+    if (st && st.textContent === "載入緊…") st.textContent = "";
+  });
+}
+function statusBadge(status){
+  if (status === "已收齊") return '<span class="badge done">已收齊 ✓</span>';
+  if (status === "數量不符") return '<span class="badge warn">數量不符</span>';
+  if (status === "未收到") return '<span class="badge warn">未收到</span>';
+  if (status === "部分收貨") return '<span class="badge warn">部分收貨</span>';
+  return '<span class="badge">待確認</span>';
+}
+function renderReceiveList(records){
+  recvRows = {};
+  var html = "";
+  records.forEach(function(r){
+    var id = pick(r, "record_id", "recordId");
+    if (!id) return;
+    recvRows[id] = r;
+    var no = pick(r, "收貨編號", "receiveNo");
+    var prod = pick(r, "產品名稱", "產品", "product");
+    var expected = pick(r, "上午送貨量", "expectedQty");
+    var aiQty = pick(r, "AI識別數量", "aiQty");
+    var confirmed = pick(r, "確認收到數量", "confirmedQty");
+    var status = pick(r, "收貨狀態", "狀態", "status");
+    var batch = pick(r, "批次", "batch");
+    var done = status === "已收齊";
+    var expNum = (expected === "" || expected == null) ? null : Number(expected);
+    var confVal = (confirmed === "" || confirmed == null) ? "" : confirmed;
+    var diffHtml = '<span class="diff" id="diff-' + esc(id) + '">—</span>';
+    var aiHtml = '<span id="aiQty-' + esc(id) + '">' + (aiQty === "" ? "—" : esc(aiQty)) + '</span>';
+    html += '<div class="card' + (done ? " done" : "") + '" id="card-' + esc(id) + '">'
+      + '<h3>' + esc(prod) + '<span class="no">收貨編號 ' + esc(no) + (batch ? ' · 批次 ' + esc(batch) : "") + '</span></h3>'
+      + '<div>' + statusBadge(status) + '</div>'
+      + '<div class="kv">'
+      + '<div><div class="k">今日分配（上午送貨量）</div><div class="v">' + (expNum === null ? "—" : esc(expNum) + " 件") + '</div></div>'
+      + '<div><div class="k">AI 識別數量（飛書 AI 認）</div><div class="v ai">' + aiHtml + ' 件</div></div>'
+      + '</div>'
+      + '<div class="qtyrow"><label for="recvQty-' + esc(id) + '">實際收到</label>'
+      + '<input type="number" id="recvQty-' + esc(id) + '" step="1" min="0" max="9999" value="' + esc(confVal) + '" placeholder="件數" oninput="updateDiff(\'' + esc(id) + '\')" ' + (done ? "disabled" : "") + '>'
+      + '<span>件</span><span>差異：</span>' + diffHtml + '</div>'
+      + '<div><input type="file" id="photo-' + esc(id) + '" accept="image/*" capture="environment" style="display:none" onchange="onPhotoChosen(\'' + esc(id) + '\', this)">'
+      + '<img class="photopreview" id="preview-' + esc(id) + '" alt="收貨紙張相片預覽">'
+      + '<div class="photostatus" id="photostatus-' + esc(id) + '"></div></div>'
+      + '<div class="actions">'
+      + (done ? "" : '<button class="xbtn" onclick="document.getElementById(\'photo-' + esc(id) + '\').click()">📷 影相／上載收貨紙</button> ')
+      + (done ? "" : '<button class="xbtn primary" onclick="confirmReceive(\'' + esc(id) + '\')">✓ 確認收貨</button> ')
+      + (done ? "" : '<button class="xbtn danger" onclick="markNotReceived(\'' + esc(id) + '\')">未收到</button>')
+      + (done ? '<span style="font-size:13px;color:#3f6b3e;">呢批貨已經收齊入帳。</span>' : "")
+      + '</div></div>';
+  });
+  document.getElementById("recvList").innerHTML = html || '<div class="card"><div style="color:#71879a;">今日未有收貨記錄。收到未列出嚟嘅貨，可以喺下面「加一項收貨」加行。</div></div>';
+  records.forEach(function(r){
+    var id = pick(r, "record_id", "recordId");
+    if (id) updateDiff(id);
+  });
+}
+function updateDiff(recordId){
+  var r = recvRows[recordId];
+  if (!r) return;
+  var expNum = Number(pick(r, "上午送貨量", "expectedQty"));
+  var el = document.getElementById("recvQty-" + recordId);
+  var dEl = document.getElementById("diff-" + recordId);
+  if (!el || !dEl) return;
+  var q = el.value === "" ? null : parseInt(el.value, 10);
+  if (q === null || isNaN(q) || isNaN(expNum)) { dEl.textContent = "—"; dEl.className = "diff"; return; }
+  var d = expNum - q;
+  dEl.textContent = (d > 0 ? "少 " + d + " 件" : (d < 0 ? "多 " + (-d) + " 件" : "啱數 ✓"));
+  dEl.className = "diff " + (d === 0 ? "ok" : "bad");
+}
+
+// ===== 相片：讀檔 → 壓縮 → 上載 → 等 AI =====
+function readFileAsDataURL(file){
+  return new Promise(function(resolve, reject){
+    var fr = new FileReader();
+    fr.onload = function(){ resolve(fr.result); };
+    fr.onerror = function(){ reject(new Error("read_failed")); };
+    fr.readAsDataURL(file);
+  });
+}
+// 收貨紙張相：最長邊縮到 1600px，JPEG 0.8。細相唔郁。
+function compressDataURL(dataURL){
+  return new Promise(function(resolve){
+    var img = new Image();
+    img.onload = function(){
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (w <= 1600 && h <= 1600) { resolve(dataURL); return; }
+      var scale = Math.min(1600 / w, 1600 / h);
+      var cv = document.createElement("canvas");
+      cv.width = Math.round(w * scale);
+      cv.height = Math.round(h * scale);
+      var ctx = cv.getContext("2d");
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      resolve(cv.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = function(){ resolve(dataURL); };
+    img.src = dataURL;
+  });
+}
+function onPhotoChosen(recordId, inputEl){
+  var f = inputEl && inputEl.files && inputEl.files[0];
+  inputEl.value = "";
+  if (!f) return;
+  if (f.type !== "image/jpeg" && f.type !== "image/png") {
+    var ps = document.getElementById("photostatus-" + recordId);
+    if (ps) ps.textContent = "只接受 JPEG／PNG 相片。";
+    return;
+  }
+  var pv = document.getElementById("preview-" + recordId);
+  var ps2 = document.getElementById("photostatus-" + recordId);
+  if (ps2) ps2.textContent = "處理緊相片…";
+  readFileAsDataURL(f).then(function(dataURL){
+    if (pv) { pv.src = dataURL; pv.style.display = "block"; }
+    return compressDataURL(dataURL);
+  }).then(function(dataURL){
+    return uploadPhotoForRow(recordId, dataURL);
+  }).catch(function(){
+    if (ps2) ps2.textContent = "讀唔到呢張相，請再試。";
+  });
+}
+// dataURL：完整 data:image/jpeg;base64,… 字串（測試直接傳呢個都得）。
+function uploadPhotoForRow(recordId, dataURL){
+  var ps = document.getElementById("photostatus-" + recordId);
+  var r = recvRows[recordId] || {};
+  var m = String(dataURL || "").match(/^data:image\/[a-z]+;base64,(.+)$/);
+  if (!m) { if (ps) ps.textContent = "相片格式唔啱。"; return Promise.resolve(false); }
+  var b64 = m[1];
+  if (ps) ps.textContent = "上載緊相片去飛書…";
+  var d = document.getElementById("recvDate");
+  var fileName = "receive-" + (d && d.value ? d.value : todayStr()) + "-" + (pick(r, "門店代號", "storeCode") || "") + "-" + (pick(r, "產品名稱", "product") || "item") + ".jpg";
+  return callWorker("receivePhoto", { recordId: recordId, imageBase64: b64, fileName: fileName }).then(function(j){
+    if (!j || !j.ok) {
+      if (ps) ps.textContent = "上載失敗：" + errText(j && j.error) + "（可以再試，或者喺飛書 Base 直接上載。）";
+      return false;
+    }
+    if (ps) ps.textContent = "✓ 相已上載去飛書，AI 認緊數量…（再上載會取代呢張相）";
+    startAiPoll(recordId);
+    return true;
+  });
+}
+// 上載相之後 poll receiveList 等 AI 填「AI識別數量」：每 10 秒一次，最多 3 分鐘。
+// AI shortcut 喺飛書 Base UI 設定（唔係 Worker 觸發）；如果嗰邊未設定／未開
+// auto-update，AI 數唔會自動出——職員直接填實收數就得。
+function startAiPoll(recordId){
+  stopAiPoll(recordId);
+  var tries = 0;
+  aiPollers[recordId] = setInterval(function(){
+    tries++;
+    if (tries > 18) { stopAiPoll(recordId); return; }
+    var store = currentStore();
+    var d = document.getElementById("recvDate");
+    var payload = {};
+    if (store) payload.store = store;
+    if (d && d.value) payload.date = d.value;
+    callWorker("receiveList", payload).then(function(j){
+      if (!j || !j.ok) return;
+      var rows = j.records || [];
+      for (var i = 0; i < rows.length; i++) {
+        var id = pick(rows[i], "record_id", "recordId");
+        if (id !== recordId) continue;
+        var ai = pick(rows[i], "AI識別數量", "aiQty");
+        if (ai !== "") {
+          recvRows[recordId] = rows[i];
+          var el = document.getElementById("aiQty-" + recordId);
+          if (el) el.textContent = ai;
+          var ps = document.getElementById("photostatus-" + recordId);
+          if (ps) ps.textContent = "✓ 飛書 AI 已認：約 " + ai + " 件（只係參考，請核對實收數再確認）。";
+          stopAiPoll(recordId);
+        }
+      }
+    });
+  }, 10000);
+}
+function stopAiPoll(recordId){
+  if (aiPollers[recordId]) { clearInterval(aiPollers[recordId]); delete aiPollers[recordId]; }
+}
+
+// ===== 確認收貨／未收到 =====
+function readQtyInput(recordId){
+  var el = document.getElementById("recvQty-" + recordId);
+  if (!el) return { err: "搵唔到數量欄。" };
+  var raw = String(el.value || "").trim();
+  if (!/^\d+$/.test(raw)) return { err: "實際收到要填 0–9999 嘅整數。" };
+  var q = parseInt(raw, 10);
+  if (q > 9999) return { err: "實際收到要填 0–9999 嘅整數。" };
+  return { qty: q };
+}
+function setStatus(msg, ok){
+  var st = document.getElementById("recvStatus");
+  if (!st) return;
+  st.className = ok ? "okmsg" : "err";
+  st.textContent = msg;
+}
+function confirmReceive(recordId){
+  var r = recvRows[recordId];
+  if (!r) { setStatus("搵唔到呢行收貨記錄，請重新載入。"); return Promise.resolve(false); }
+  var q = readQtyInput(recordId);
+  if (q.err) { setStatus(q.err); return Promise.resolve(false); }
+  var qty = q.qty;
+  var expNum = Number(pick(r, "上午送貨量", "expectedQty"));
+  if (qty === 0) return markNotReceived(recordId);
+  if (!isNaN(expNum) && qty !== expNum) {
+    if (!confirm("實際收到 " + qty + " 件，同今日分配 " + expNum + " 件唔同。確認之後會入帳 " + qty + " 件，並標做「數量不符」。肯定？")) return Promise.resolve(false);
+  }
+  setStatus("確認緊收貨…");
+  return callWorker("receiveUpdate", { recordId: recordId, confirmedQty: qty }).then(function(j){
+    if (!j || !j.ok) { setStatus("更新實收數量失敗：" + errText(j && j.error)); return false; }
+    return callWorker("receiveComplete", { recordId: recordId }).then(function(j2){
+      if (!j2 || !j2.ok) { setStatus("完成收貨失敗：" + errText(j2 && j2.error) + "（實收數量已儲存，可以再撳一次確認收貨。）"); return false; }
+      var mismatch = !isNaN(expNum) && qty !== expNum;
+      if (!mismatch) {
+        setStatus("✓ 已完成收貨，" + qty + " 件已入帳。", true);
+        loadReceiveList();
+        return true;
+      }
+      // 數量唔啱：入帳咗，再標「數量不符」等 admin 跟（呢步失敗都唔影響入帳）
+      return callWorker("receiveStatus", { recordId: recordId, status: "數量不符" }).then(function(j3){
+        if (!j3 || !j3.ok) setStatus("✓ 已入帳 " + qty + " 件，但標「數量不符」失敗（" + errText(j3 && j3.error) + "），請喺飛書手動標返。", true);
+        else setStatus("✓ 已入帳 " + qty + " 件（同分配 " + expNum + " 件唔同），已標做「數量不符」。", true);
+        loadReceiveList();
+        return true;
+      });
+    });
+  });
+}
+function markNotReceived(recordId){
+  var r = recvRows[recordId];
+  if (!r) { setStatus("搵唔到呢行收貨記錄，請重新載入。"); return Promise.resolve(false); }
+  var q = readQtyInput(recordId);
+  var qty = q.qty;
+  if (qty !== undefined && qty !== 0) {
+    if (!confirm("實際收到填咗 " + qty + " 件，肯定係「未收到」（0 件）？")) return Promise.resolve(false);
+  }
+  setStatus("標緊「未收到」…");
+  return callWorker("receiveStatus", { recordId: recordId, status: "未收到" }).then(function(j){
+    if (!j || !j.ok) { setStatus("標「未收到」失敗：" + errText(j && j.error)); return false; }
+    setStatus("✓ 已標做「未收到」。", true);
+    loadReceiveList();
+    return true;
+  });
+}
+
+// ===== 加一項收貨（收到未列出嚟嘅貨）=====
+function submitReceiveRow(){
+  var msg = document.getElementById("recvAddStatus");
+  function fail(t){ if (msg) msg.textContent = t; return Promise.resolve(false); }
+  var store = currentStore();
+  if (!store) return fail("請先喺上面揀邊間門店。");
+  var code = (document.getElementById("recvAddProductSel") || {}).value || "";
+  var prod = null;
+  products.forEach(function(p){ if (p.code === code) prod = p; });
+  if (!code || !prod) return fail("請選擇產品。");
+  var qtyRaw = String((document.getElementById("recvAddQty") || {}).value || "").trim();
+  var expectedQty = null;
+  if (qtyRaw !== "") {
+    if (!/^\d+$/.test(qtyRaw)) return fail("應收數量要係 0 或以上嘅整數。");
+    expectedQty = parseInt(qtyRaw, 10);
+  }
+  var batch = (document.getElementById("recvAddBatch") || {}).value || "";
+  var remarks = (document.getElementById("recvAddRemarks") || {}).value || "";
+  if (msg) msg.textContent = "提交緊…";
+  var payload = { store: store, product: prod.name, productCode: code };
+  if (expectedQty !== null) payload.expectedQty = expectedQty;
+  if (batch) payload.batch = batch;
+  if (remarks) payload.remarks = remarks;
+  return callWorker("receiveSubmit", payload).then(function(j){
+    if (!j || !j.ok) {
+      if (msg) msg.textContent = "加收貨失敗：" + errText(j && j.error);
+      return false;
+    }
+    if (msg) { msg.className = "okmsg"; msg.textContent = "✓ 已加一項收貨（待確認）。"; }
+    var q = document.getElementById("recvAddQty"); if (q) q.value = "";
+    var b = document.getElementById("recvAddBatch"); if (b) b.value = "";
+    var rm = document.getElementById("recvAddRemarks"); if (rm) rm.value = "";
+    loadReceiveList();
+    return true;
+  });
+}
+
+init();
+function init(){
+  var s = getLoginSession();
+  if (!s) { location.replace("bettereat-order.html"); return; }
+  unlockPage();
+}
+</script>
+</body>
+</html>
