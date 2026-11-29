@@ -1,7 +1,7 @@
 {
   "source": "BETTEREAT-Feishu-Base",
-  "date": "2026-11-28",
-  "generated_at": "2026-11-28T23:50:47+08:00",
+  "date": "2026-11-29",
+  "generated_at": "2026-11-29T23:09:20+08:00",
   "records": [
     {
       "store": "Aeon (MKH)",
@@ -12,7 +12,7 @@
       "no_of_pcs": 216,
       "remaining_pcs": null,
       "sold_pcs": 24,
-      "amount": 506.0
+      "amount": null
     },
     {
       "store": "Aeon (MKH)",
@@ -23,7 +23,7 @@
       "no_of_pcs": 0,
       "remaining_pcs": null,
       "sold_pcs": 18,
-      "amount": 198.0
+      "amount": null
     },
     {
       "store": "Aeon (MKH)",
@@ -34,7 +34,7 @@
       "no_of_pcs": 0,
       "remaining_pcs": null,
       "sold_pcs": 25,
-      "amount": 72.0
+      "amount": null
     },
     {
       "store": "Aeon (MKH)",
@@ -276,7 +276,7 @@
       "no_of_pcs": 0,
       "remaining_pcs": null,
       "sold_pcs": 3,
-      "amount": 22.0
+      "amount": null
     },
     {
       "store": "淘大 (MAP)",
@@ -287,7 +287,7 @@
       "no_of_pcs": 0,
       "remaining_pcs": null,
       "sold_pcs": 1,
-      "amount": 11.0
+      "amount": null
     },
     {
       "store": "淘大 (MAP)",
@@ -298,7 +298,7 @@
       "no_of_pcs": 0,
       "remaining_pcs": null,
       "sold_pcs": 1,
-      "amount": 11.0
+      "amount": null
     },
     {
       "store": "淘大 (MAP)",
@@ -309,7 +309,7 @@
       "no_of_pcs": 0,
       "remaining_pcs": null,
       "sold_pcs": 1,
-      "amount": 0.0
+      "amount": null
     },
     {
       "store": "淘大 (MAP)",
@@ -375,7 +375,7 @@
       "no_of_pcs": 0,
       "remaining_pcs": null,
       "sold_pcs": 1,
-      "amount": 11.0
+      "amount": null
     },
     {
       "store": "淘大 (MAP)",
@@ -386,7 +386,7 @@
       "no_of_pcs": 0,
       "remaining_pcs": null,
       "sold_pcs": 1,
-      "amount": 0.0
+      "amount": null
     },
     {
       "store": "謝斐 (MJF)",
@@ -396,8 +396,8 @@
       "allocated_pans": 12.0,
       "no_of_pcs": 216,
       "remaining_pcs": null,
-      "sold_pcs": 24,
-      "amount": 440.0
+      "sold_pcs": 34,
+      "amount": 704.0
     },
     {
       "store": "謝斐 (MJF)",
@@ -407,8 +407,8 @@
       "allocated_pans": 0.0,
       "no_of_pcs": 0,
       "remaining_pcs": null,
-      "sold_pcs": 11,
-      "amount": 110.0
+      "sold_pcs": 14,
+      "amount": 143.0
     },
     {
       "store": "謝斐 (MJF)",
@@ -419,7 +419,7 @@
       "no_of_pcs": 0,
       "remaining_pcs": null,
       "sold_pcs": 6,
-      "amount": 15.0
+      "amount": null
     },
     {
       "store": "謝斐 (MJF)",
@@ -430,7 +430,7 @@
       "no_of_pcs": 0,
       "remaining_pcs": null,
       "sold_pcs": 3,
-      "amount": 22.0
+      "amount": null
     },
     {
       "store": "謝斐 (MJF)",
@@ -474,7 +474,7 @@
       "no_of_pcs": 12,
       "remaining_pcs": null,
       "sold_pcs": 3,
-      "amount": 22.0
+      "amount": null
     }
   ],
   "history": {
@@ -21786,6 +21786,481 @@
         "remaining_pcs": null,
         "sold_pcs": 3,
         "amount": 22.0
+      }
+    ],
+    "2026-11-29": [
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-001",
+        "product_name": "驢打滾",
+        "unit": "盤",
+        "allocated_pans": 12.0,
+        "no_of_pcs": 216,
+        "remaining_pcs": null,
+        "sold_pcs": 24,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-002",
+        "product_name": "白糖糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 18,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-003",
+        "product_name": "紅豆糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 25,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-004",
+        "product_name": "啡色紅豆砵仔糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 8,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-007",
+        "product_name": "椰汁西米砵仔糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": null,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-008",
+        "product_name": "芋蓉砵仔糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": null,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-013",
+        "product_name": "焦糖椰汁卷",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-045",
+        "product_name": "芒果糯米飯",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-046",
+        "product_name": "抹茶紅豆糯米糍",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 8,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-054",
+        "product_name": "冰粉(淨底)",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 5,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-055",
+        "product_name": "木糠布甸",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-056",
+        "product_name": "Oreo 布甸",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 6,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-057",
+        "product_name": "芒果布甸(淨底)",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "Aeon (MKH)",
+        "product_code": "P-058",
+        "product_name": "3.6牛奶燉蛋白(淨底)",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 4,
+        "amount": null
+      },
+      {
+        "store": "將軍澳 (MMCP)",
+        "product_code": "P-001",
+        "product_name": "驢打滾",
+        "unit": "盤",
+        "allocated_pans": 12.0,
+        "no_of_pcs": 216,
+        "remaining_pcs": null,
+        "sold_pcs": 8,
+        "amount": null
+      },
+      {
+        "store": "將軍澳 (MMCP)",
+        "product_code": "P-002",
+        "product_name": "白糖糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "將軍澳 (MMCP)",
+        "product_code": "P-027",
+        "product_name": "椰汁西米糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "將軍澳 (MMCP)",
+        "product_code": "P-028",
+        "product_name": "椰汁紅豆糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "將軍澳 (MMCP)",
+        "product_code": "P-057",
+        "product_name": "芒果布甸(淨底)",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "將軍澳 (MMCP)",
+        "product_code": "P-058",
+        "product_name": "3.6牛奶燉蛋白(淨底)",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-001",
+        "product_name": "驢打滾",
+        "unit": "盤",
+        "allocated_pans": 12.0,
+        "no_of_pcs": 216,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-002",
+        "product_name": "白糖糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 8,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-003",
+        "product_name": "紅豆糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 2,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-004",
+        "product_name": "啡色紅豆砵仔糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-024",
+        "product_name": "芒果椰汁西米糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 3,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-030",
+        "product_name": "開心果奶凍糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-031",
+        "product_name": "彩虹椰汁糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-032",
+        "product_name": "芝麻糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-049",
+        "product_name": "芒果椰汁西米",
+        "unit": "杯",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-051",
+        "product_name": "芒芒多重奏",
+        "unit": "杯",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-053",
+        "product_name": "芒果涼粉",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-054",
+        "product_name": "冰粉(淨底)",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-056",
+        "product_name": "Oreo 布甸",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 2,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-057",
+        "product_name": "芒果布甸(淨底)",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "淘大 (MAP)",
+        "product_code": "P-058",
+        "product_name": "3.6牛奶燉蛋白(淨底)",
+        "unit": "件",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "謝斐 (MJF)",
+        "product_code": "P-001",
+        "product_name": "驢打滾",
+        "unit": "盤",
+        "allocated_pans": 12.0,
+        "no_of_pcs": 216,
+        "remaining_pcs": null,
+        "sold_pcs": 34,
+        "amount": 704.0
+      },
+      {
+        "store": "謝斐 (MJF)",
+        "product_code": "P-002",
+        "product_name": "白糖糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 14,
+        "amount": 143.0
+      },
+      {
+        "store": "謝斐 (MJF)",
+        "product_code": "P-003",
+        "product_name": "紅豆糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 6,
+        "amount": null
+      },
+      {
+        "store": "謝斐 (MJF)",
+        "product_code": "P-004",
+        "product_name": "啡色紅豆砵仔糕",
+        "unit": "盤",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 3,
+        "amount": null
+      },
+      {
+        "store": "謝斐 (MJF)",
+        "product_code": "P-048",
+        "product_name": "楊枝金露(大)",
+        "unit": "杯",
+        "allocated_pans": 12.0,
+        "no_of_pcs": 12,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "謝斐 (MJF)",
+        "product_code": "P-049",
+        "product_name": "芒果椰汁西米",
+        "unit": "杯",
+        "allocated_pans": 0.0,
+        "no_of_pcs": 0,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "謝斐 (MJF)",
+        "product_code": "P-051",
+        "product_name": "芒芒多重奏",
+        "unit": "杯",
+        "allocated_pans": 12.0,
+        "no_of_pcs": 12,
+        "remaining_pcs": null,
+        "sold_pcs": 1,
+        "amount": null
+      },
+      {
+        "store": "謝斐 (MJF)",
+        "product_code": "P-058",
+        "product_name": "3.6牛奶燉蛋白(淨底)",
+        "unit": "件",
+        "allocated_pans": 12.0,
+        "no_of_pcs": 12,
+        "remaining_pcs": null,
+        "sold_pcs": 3,
+        "amount": null
       }
     ]
   }
