@@ -75,7 +75,7 @@
 
   <div class="meta">門店收貨確認：睇今日分咗幾多貨，影收貨紙張相，填實際收到幾多件，確認入帳。任何門店職員登入就做到，唔使管理員密碼。</div>
 
-  <div class="note">💡 用法：每款貨影一張收貨紙張相（紙攤平、鏡頭正上方、成頁入鏡），喺「實際收到」填返真實收咗幾多件，再撳「✓ 確認收貨」入帳。如果同分配數量唔同，系統會標做「數量不符」。乜都冇收到就撳「未收到」。全部啱數嗰陣可以直接撳「✓ 一次確認全部」一次過確認晒嗰日嗰間舖全部待確認行（未填數嗰行按分配數入帳）。再上載相會取代舊相。已收齊嘅行會喺列表隱藏，喺飛書「收貨記錄」檢視睇返。</div>
+  <div class="note">💡 用法：每款貨影一張收貨紙張相（紙攤平、鏡頭正上方、成頁入鏡），喺「實際收到」填返真實收咗幾多件，再撳「✓ 確認收貨」入帳。如果同分配數量唔同，系統會標做「數量不符」。乜都冇收到就撳「未收到」。全部啱數嗰陣可以直接撳「✓ 一次確認全部」一次過確認晒嗰日嗰間舖全部待確認行（未填數嗰行按分配數入帳）。再上載相會取代舊相。已收齊／數量不符嘅行會喺列表隱藏，喺飛書「收貨記錄」檢視睇返。</div>
 
   <div class="controls">
     <label for="recvDate">日期：</label>
@@ -320,13 +320,14 @@ function statusBadge(status){
 function renderReceiveList(records){
   recvRows = {};
   var html = "";
-  var doneCount = 0;
+  var doneCount = 0; var mismatchCount = 0;
   records.forEach(function(r){
     var id = pick(r, "record_id", "recordId");
     if (!id) return;
     var status = pick(r, "收貨狀態", "狀態", "status");
-    // 已收齊嘅行唔畫出嚟（收齊咗就消失；數量不符／未收到／待確認照舊顯示）。
+    // 已確認嘅行唔畫出嚟（已收齊／數量不符都係確認咗，唔再顯示；未收到／待確認照舊顯示）。
     if (status === "已收齊") { doneCount++; return; }
+    if (status === "數量不符") { mismatchCount++; return; }
     recvRows[id] = r;
     var no = pick(r, "收貨編號", "receiveNo");
     var prod = pick(r, "產品名稱", "產品", "product");
@@ -359,11 +360,15 @@ function renderReceiveList(records){
       + '<button class="xbtn danger" onclick="markNotReceived(\'' + esc(id) + '\')">未收到</button>'
       + '</div></div>';
   });
-  var doneLine = doneCount ? '<div style="font-size:13px;color:#4a6076;margin-bottom:10px;">今日已收齊 ' + doneCount + ' 行（已隱藏）</div>' : "";
+  var hiddenParts = [];
+  if (doneCount) hiddenParts.push("已收齊 " + doneCount + " 行");
+  if (mismatchCount) hiddenParts.push("數量不符 " + mismatchCount + " 行");
+  var hiddenText = hiddenParts.join("、");
+  var doneLine = hiddenText ? '<div style="font-size:13px;color:#4a6076;margin-bottom:10px;">今日' + hiddenText + "（已隱藏）</div>" : "";
   if (!html) {
     document.getElementById("recvList").innerHTML = doneLine
-      + (doneCount
-        ? '<div class="card"><div style="color:#71879a;">今日收貨全部已確認（已收齊 ' + doneCount + ' 行）。</div></div>'
+      + (hiddenText
+        ? '<div class="card"><div style="color:#71879a;">今日收貨全部已確認（' + hiddenText + '）。</div></div>'
         : '<div class="card"><div style="color:#71879a;">今日未有收貨記錄。收到未列出嚟嘅貨，可以喺下面「加一項收貨」加行。</div></div>');
   } else {
     document.getElementById("recvList").innerHTML = doneLine + html;
