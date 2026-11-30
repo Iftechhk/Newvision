@@ -83,6 +83,7 @@
     <button class="xbtn" onclick="loadReceiveList()">🔄 重新載入</button>
   </div>
   <div class="err" id="recvStatus"></div>
+  <div id="dispatchInfo"></div>
   <div id="recvList"></div>
 
   <div class="card">
@@ -117,6 +118,8 @@ var products = [];
 var recvRows = {}; // record_id -> row（receiveList 回嚟嗰份，驗數量／狀態用）
 var recvLoaded = false;
 var aiPollers = {}; // record_id -> interval id
+var dispatchInfo = null; // 上次 dispatchSync 回嚟嗰份（來源＋AI 原文＋issues／conflicts）
+var dispatchDone = {}; // date -> true（呢個 session 已經 sync 過嗰日，唔再跑）
 
 function esc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function pick(r){ for (var i = 1; i < arguments.length; i++) { var v = r[arguments[i]]; if (v !== undefined && v !== null && v !== "") return v; } return ""; }
@@ -206,6 +209,74 @@ function loadProducts(){
   }).catch(function(){ products = []; });
 }
 
+// ===== 出貨紙 dispatch：開頁嗰陣由 A 表 AI 自動開收貨行 =====
+// 開頁（或轉日期）嗰陣先叫 dispatchSync（嗰日），等 A 表 AI 嘅應收數量變成收貨行，
+// 舖頭唔使等 admin 開行。dispatchSync 係冪等（同一店同一款同一日唔重開、唔覆蓋），
+// 同一日喺同一個 session 只跑一次（dispatchDone），轉店／重新載入唔再跑。
+// dispatchSync 失敗唔阻收貨列表（照載 receiveList），只係唔會有新行。
+function renderDispatchInfo(j){
+  var el = document.getElementById("dispatchInfo");
+  if (!el) return;
+  if (!j || !j.ok) {
+    if (j && j.error) el.innerHTML = '<div class="card" style="border-color:#e8c9a0;"><div style="font-size:13px;color:#8a6d3b;">出貨紙同步未完成（' + esc(errText(j.error)) + '），下面係飛書已有嘅收貨行。</div></div>';
+    else el.innerHTML = "";
+    return;
+  }
+  var created = j.created || [];
+  var skipped = j.skippedExisting || [];
+  var issues = j.issues || [];
+  var conflicts = j.conflicts || [];
+  // 門店職員淨係睇自己間舖嘅數（admin 睇全部）：按當前門店過濾新開／已有／衝突行數。
+  var storeCode = (function(){ var l = currentStore(); return l ? (SHOP_CODES[l] || "") : ""; })();
+  if (storeCode) {
+    created = created.filter(function(c){ return c.shop === storeCode; });
+    skipped = skipped.filter(function(c){ return c.shop === storeCode; });
+    conflicts = conflicts.filter(function(c){ return c.shop === storeCode; });
+  }
+  var aRows = j.aRows || [];
+  var aiTexts = j.aiTexts || [];
+  if (!aRows.length && !created.length && !skipped.length && !issues.length && !conflicts.length) {
+    el.innerHTML = '<div class="card" style="border-color:#d7e3ee;"><div style="font-size:13px;color:#4a6076;">今日未有出貨紙（A 表冇呢日嘅紙單）。收到未列出嚟嘅貨，可以喺下面「加一項收貨」加行。</div></div>';
+    return;
+  }
+  var h = '<div class="card" style="border-color:#bcd6ee;">'
+    + '<h3>📄 出貨紙（AI 自動提取）</h3>'
+    + '<div style="font-size:13px;color:#33506b;">來源：出貨紙 ' + (aRows.map(function(r){ return esc(r.uploadNo); }).join("、") || "—")
+    + ' · 新開 ' + created.length + ' 行'
+    + (skipped.length ? ' · 已有 ' + skipped.length + ' 行（唔覆蓋）' : "") + '</div>';
+  if (issues.length) {
+    h += '<div style="font-size:13px;color:#8a6d3b;margin-top:6px;">⚠️ 以下未自動開行，要人手處理：<ul style="margin:4px 0 0 18px;">'
+      + issues.map(function(x){ return "<li>" + esc(x.kind) + "：" + esc(x.detail || "") + "</li>"; }).join("") + "</ul></div>";
+  }
+  if (conflicts.length) {
+    h += '<div style="font-size:13px;color:#8a6d3b;margin-top:6px;">⚠️ 以下兩張紙講唔同數，唔開行：<ul style="margin:4px 0 0 18px;">'
+      + conflicts.map(function(c){ return "<li>" + esc(c.shop) + " " + esc(c.product) + "：" + esc((c.values || []).join(" vs ")) + " 件</li>"; }).join("") + "</ul></div>";
+  }
+  if (aiTexts.length) {
+    h += '<details style="margin-top:8px;"><summary style="font-size:13px;color:#33506b;cursor:pointer;">睇 AI 識別原文（對返紙單）</summary>'
+      + '<pre style="white-space:pre-wrap;font-size:12px;background:#f4f8fb;border:1px solid #d7e3ee;border-radius:8px;padding:8px;margin-top:6px;">'
+      + esc(aiTexts.map(function(t){ return t.uploadNo + "\n" + t.aiText; }).join("\n\n")) + "</pre></details>";
+  }
+  h += "</div>";
+  el.innerHTML = h;
+}
+// 備註「出貨紙 <編號>｜實發 X盤」→ 盤＋件一齊顯示（例如「2 盤（40 件）」）；
+// 冇「實發」嗰陣（件數產品）淨係顯示件數。
+function dispatchTraysText(remarks, expected){
+  var m = String(remarks || "").match(/實發\s*([\d.]+)\s*盤/);
+  if (m) return m[1] + " 盤（" + expected + " 件）";
+  return expected + " 件";
+}
+function syncDispatch(dateStr){
+  if (dispatchDone[dateStr]) return Promise.resolve(null);
+  dispatchDone[dateStr] = true;
+  return callWorker("dispatchSync", { date: dateStr }).then(function(j){
+    dispatchInfo = (j && j.ok) ? j : null;
+    renderDispatchInfo(j);
+    return j;
+  }).catch(function(){ return null; });
+}
+
 // ===== 收貨列表 =====
 function loadReceiveList(){
   var st = document.getElementById("recvStatus");
@@ -215,6 +286,11 @@ function loadReceiveList(){
   if (store) payload.store = store;
   var d = document.getElementById("recvDate");
   if (d && d.value) payload.date = d.value;
+  var dateStr = (d && d.value) ? d.value : todayStr();
+  // 先同步出貨紙（自動開行），再載收貨列表；同步失敗都照載列表。
+  return syncDispatch(dateStr).then(function(){ return loadReceiveListOnly(payload, st); });
+}
+function loadReceiveListOnly(payload, st){
   return callWorker("receiveList", payload).then(function(j){
     if (!j || !j.ok) {
       if (st) st.textContent = "載入收貨記錄失敗：" + errText(j && j.error) + (recvLoaded ? "（顯示緊舊記錄。）" : "");
@@ -246,16 +322,21 @@ function renderReceiveList(records){
     var confirmed = pick(r, "確認收到數量", "confirmedQty");
     var status = pick(r, "收貨狀態", "狀態", "status");
     var batch = pick(r, "批次", "batch");
+    var remarks = pick(r, "備註", "remarks");
     var done = status === "已收齊";
     var expNum = (expected === "" || expected == null) ? null : Number(expected);
     var confVal = (confirmed === "" || confirmed == null) ? "" : confirmed;
     var diffHtml = '<span class="diff" id="diff-' + esc(id) + '">—</span>';
     var aiHtml = '<span id="aiQty-' + esc(id) + '">' + (aiQty === "" ? "—" : esc(aiQty)) + '</span>';
+    var srcHtml = "";
+    if (String(remarks || "").indexOf("出貨紙") === 0) {
+      srcHtml = '<div style="font-size:12px;color:#4a6076;">來源：' + esc(String(remarks).split("｜")[0]) + '（出貨紙 AI）</div>';
+    }
     html += '<div class="card' + (done ? " done" : "") + '" id="card-' + esc(id) + '">'
       + '<h3>' + esc(prod) + '<span class="no">收貨編號 ' + esc(no) + (batch ? ' · 批次 ' + esc(batch) : "") + '</span></h3>'
-      + '<div>' + statusBadge(status) + '</div>'
+      + '<div>' + statusBadge(status) + '</div>' + srcHtml
       + '<div class="kv">'
-      + '<div><div class="k">今日分配（上午送貨量）</div><div class="v">' + (expNum === null ? "—" : esc(expNum) + " 件") + '</div></div>'
+      + '<div><div class="k">今日分配（上午送貨量）</div><div class="v">' + (expNum === null ? "—" : esc(dispatchTraysText(remarks, expNum))) + '</div></div>'
       + '<div><div class="k">AI 識別數量（飛書 AI 認）</div><div class="v ai">' + aiHtml + ' 件</div></div>'
       + '</div>'
       + '<div class="qtyrow"><label for="recvQty-' + esc(id) + '">實際收到</label>'
