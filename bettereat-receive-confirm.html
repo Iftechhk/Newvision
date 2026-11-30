@@ -75,7 +75,7 @@
 
   <div class="meta">門店收貨確認：睇今日分咗幾多貨，影收貨紙張相，填實際收到幾多件，確認入帳。任何門店職員登入就做到，唔使管理員密碼。</div>
 
-  <div class="note">💡 用法：每款貨影一張收貨紙張相（紙攤平、鏡頭正上方、成頁入鏡），上載後飛書 AI 會認數量（要等一陣，AI 數只係參考）；喺「實際收到」填返真實收咗幾多件，再撳「✓ 確認收貨」入帳。如果同分配數量唔同，系統會標做「數量不符」。乜都冇收到就撳「未收到」。全部啱數嗰陣可以直接撳「✓ 一次確認全部」一次過確認晒嗰日嗰間舖全部待確認行（未填數嗰行按分配數入帳）。再上載相會取代舊相。</div>
+  <div class="note">💡 用法：每款貨影一張收貨紙張相（紙攤平、鏡頭正上方、成頁入鏡），喺「實際收到」填返真實收咗幾多件，再撳「✓ 確認收貨」入帳。如果同分配數量唔同，系統會標做「數量不符」。乜都冇收到就撳「未收到」。全部啱數嗰陣可以直接撳「✓ 一次確認全部」一次過確認晒嗰日嗰間舖全部待確認行（未填數嗰行按分配數入帳）。再上載相會取代舊相。已收齊嘅行會喺列表隱藏，喺飛書「收貨記錄」檢視睇返。</div>
 
   <div class="controls">
     <label for="recvDate">日期：</label>
@@ -118,7 +118,6 @@ var SHOP_CODES = { "謝斐 (MJF)": "MJF", "淘大 (MAP)": "MAP", "Aeon (MKH)": "
 var products = [];
 var recvRows = {}; // record_id -> row（receiveList 回嚟嗰份，驗數量／狀態用）
 var recvLoaded = false;
-var aiPollers = {}; // record_id -> interval id
 var dispatchInfo = null; // 上次 dispatchSync 回嚟嗰份（來源＋AI 原文＋issues／conflicts）
 var dispatchDone = {}; // date -> true（呢個 session 已經 sync 過嗰日，唔再跑）
 
@@ -179,7 +178,7 @@ function unlockPage(){
   var sel = document.getElementById("topStoreSel");
   if (sel) {
     if (s.role === "admin") {
-      sel.innerHTML = '<option value="">全部門店</option>' + SHOP_LABELS.map(function(l){ return '<option value="' + esc(l) + '">' + esc(l) + '</option>'; }).join("");
+      sel.innerHTML = '<option value="">— 請選擇門店 —</option>' + SHOP_LABELS.map(function(l){ return '<option value="' + esc(l) + '">' + esc(l) + '</option>'; }).join("");
       sel.disabled = false;
       sel.value = "";
     } else {
@@ -269,7 +268,9 @@ function dispatchTraysText(remarks, expected){
   return expected + " 件";
 }
 function syncDispatch(dateStr){
-  if (dispatchDone[dateStr]) return Promise.resolve(null);
+  // 同一日已經 sync 過：唔再叫 Worker，但用上次結果重新畫資訊區（轉店嗰陣
+  // 行數要按新揀嗰間舖重新過濾，唔可以留返舊店嘅數）。
+  if (dispatchDone[dateStr]) { if (dispatchInfo) renderDispatchInfo(dispatchInfo); return Promise.resolve(dispatchInfo); }
   dispatchDone[dateStr] = true;
   return callWorker("dispatchSync", { date: dateStr }).then(function(j){
     dispatchInfo = (j && j.ok) ? j : null;
@@ -281,10 +282,17 @@ function syncDispatch(dateStr){
 // ===== 收貨列表 =====
 function loadReceiveList(){
   var st = document.getElementById("recvStatus");
-  if (st) st.textContent = "載入緊…";
-  var payload = {};
   var store = currentStore();
-  if (store) payload.store = store;
+  // 未揀門店（admin 未揀）：唔載入、唔同步出貨紙，淨係顯示提示。
+  if (!store) {
+    if (st) st.textContent = "";
+    var di = document.getElementById("dispatchInfo");
+    if (di) di.innerHTML = "";
+    document.getElementById("recvList").innerHTML = '<div class="card"><div style="color:#71879a;">請先喺上面揀一間門店。</div></div>';
+    return Promise.resolve(null);
+  }
+  if (st) st.textContent = "載入緊…";
+  var payload = { store: store };
   var d = document.getElementById("recvDate");
   if (d && d.value) payload.date = d.value;
   var dateStr = (d && d.value) ? d.value : todayStr();
@@ -312,48 +320,54 @@ function statusBadge(status){
 function renderReceiveList(records){
   recvRows = {};
   var html = "";
+  var doneCount = 0;
   records.forEach(function(r){
     var id = pick(r, "record_id", "recordId");
     if (!id) return;
+    var status = pick(r, "收貨狀態", "狀態", "status");
+    // 已收齊嘅行唔畫出嚟（收齊咗就消失；數量不符／未收到／待確認照舊顯示）。
+    if (status === "已收齊") { doneCount++; return; }
     recvRows[id] = r;
     var no = pick(r, "收貨編號", "receiveNo");
     var prod = pick(r, "產品名稱", "產品", "product");
     var expected = pick(r, "上午送貨量", "expectedQty");
-    var aiQty = pick(r, "AI識別數量", "aiQty");
     var confirmed = pick(r, "確認收到數量", "confirmedQty");
-    var status = pick(r, "收貨狀態", "狀態", "status");
     var batch = pick(r, "批次", "batch");
     var remarks = pick(r, "備註", "remarks");
-    var done = status === "已收齊";
     var expNum = (expected === "" || expected == null) ? null : Number(expected);
     var confVal = (confirmed === "" || confirmed == null) ? "" : confirmed;
     var diffHtml = '<span class="diff" id="diff-' + esc(id) + '">—</span>';
-    var aiHtml = '<span id="aiQty-' + esc(id) + '">' + (aiQty === "" ? "—" : esc(aiQty)) + '</span>';
     var srcHtml = "";
     if (String(remarks || "").indexOf("出貨紙") === 0) {
       srcHtml = '<div style="font-size:12px;color:#4a6076;">來源：' + esc(String(remarks).split("｜")[0]) + '（出貨紙 AI）</div>';
     }
-    html += '<div class="card' + (done ? " done" : "") + '" id="card-' + esc(id) + '">'
+    html += '<div class="card" id="card-' + esc(id) + '">'
       + '<h3>' + esc(prod) + '<span class="no">收貨編號 ' + esc(no) + (batch ? ' · 批次 ' + esc(batch) : "") + '</span></h3>'
       + '<div>' + statusBadge(status) + '</div>' + srcHtml
       + '<div class="kv">'
       + '<div><div class="k">今日分配（上午送貨量）</div><div class="v">' + (expNum === null ? "—" : esc(dispatchTraysText(remarks, expNum))) + '</div></div>'
-      + '<div><div class="k">AI 識別數量（飛書 AI 認）</div><div class="v ai">' + aiHtml + ' 件</div></div>'
       + '</div>'
       + '<div class="qtyrow"><label for="recvQty-' + esc(id) + '">實際收到</label>'
-      + '<input type="number" id="recvQty-' + esc(id) + '" step="1" min="0" max="9999" value="' + esc(confVal) + '" placeholder="件數" oninput="updateDiff(\'' + esc(id) + '\')" ' + (done ? "disabled" : "") + '>'
+      + '<input type="number" id="recvQty-' + esc(id) + '" step="1" min="0" max="9999" value="' + esc(confVal) + '" placeholder="件數" oninput="updateDiff(\'' + esc(id) + '\')">'
       + '<span>件</span><span>差異：</span>' + diffHtml + '</div>'
       + '<div><input type="file" id="photo-' + esc(id) + '" accept="image/*" capture="environment" style="display:none" onchange="onPhotoChosen(\'' + esc(id) + '\', this)">'
       + '<img class="photopreview" id="preview-' + esc(id) + '" alt="收貨紙張相片預覽">'
       + '<div class="photostatus" id="photostatus-' + esc(id) + '"></div></div>'
       + '<div class="actions">'
-      + (done ? "" : '<button class="xbtn" onclick="document.getElementById(\'photo-' + esc(id) + '\').click()">📷 影相／上載收貨紙</button> ')
-      + (done ? "" : '<button class="xbtn primary" onclick="confirmReceive(\'' + esc(id) + '\')">✓ 確認收貨</button> ')
-      + (done ? "" : '<button class="xbtn danger" onclick="markNotReceived(\'' + esc(id) + '\')">未收到</button>')
-      + (done ? '<span style="font-size:13px;color:#3f6b3e;">呢批貨已經收齊入帳。</span>' : "")
+      + '<button class="xbtn" onclick="document.getElementById(\'photo-' + esc(id) + '\').click()">📷 影相／上載收貨紙</button> '
+      + '<button class="xbtn primary" onclick="confirmReceive(\'' + esc(id) + '\')">✓ 確認收貨</button> '
+      + '<button class="xbtn danger" onclick="markNotReceived(\'' + esc(id) + '\')">未收到</button>'
       + '</div></div>';
   });
-  document.getElementById("recvList").innerHTML = html || '<div class="card"><div style="color:#71879a;">今日未有收貨記錄。收到未列出嚟嘅貨，可以喺下面「加一項收貨」加行。</div></div>';
+  var doneLine = doneCount ? '<div style="font-size:13px;color:#4a6076;margin-bottom:10px;">今日已收齊 ' + doneCount + ' 行（已隱藏）</div>' : "";
+  if (!html) {
+    document.getElementById("recvList").innerHTML = doneLine
+      + (doneCount
+        ? '<div class="card"><div style="color:#71879a;">今日收貨全部已確認（已收齊 ' + doneCount + ' 行）。</div></div>'
+        : '<div class="card"><div style="color:#71879a;">今日未有收貨記錄。收到未列出嚟嘅貨，可以喺下面「加一項收貨」加行。</div></div>');
+  } else {
+    document.getElementById("recvList").innerHTML = doneLine + html;
+  }
   records.forEach(function(r){
     var id = pick(r, "record_id", "recordId");
     if (id) updateDiff(id);
@@ -373,7 +387,7 @@ function updateDiff(recordId){
   dEl.className = "diff " + (d === 0 ? "ok" : "bad");
 }
 
-// ===== 相片：讀檔 → 壓縮 → 上載 → 等 AI =====
+// ===== 相片：讀檔 → 壓縮 → 上載 =====
 function readFileAsDataURL(file){
   return new Promise(function(resolve, reject){
     var fr = new FileReader();
@@ -437,47 +451,12 @@ function uploadPhotoForRow(recordId, dataURL){
       if (ps) ps.textContent = "上載失敗：" + errText(j && j.error) + "（可以再試，或者喺飛書 Base 直接上載。）";
       return false;
     }
-    if (ps) ps.textContent = "✓ 相已上載去飛書，AI 認緊數量…（再上載會取代呢張相）";
-    startAiPoll(recordId);
+    if (ps) ps.textContent = "✓ 相已上載去飛書（再上載會取代呢張相）";
     return true;
   });
 }
-// 上載相之後 poll receiveList 等 AI 填「AI識別數量」：每 10 秒一次，最多 3 分鐘。
-// AI shortcut 喺飛書 Base UI 設定（唔係 Worker 觸發）；如果嗰邊未設定／未開
-// auto-update，AI 數唔會自動出——職員直接填實收數就得。
-function startAiPoll(recordId){
-  stopAiPoll(recordId);
-  var tries = 0;
-  aiPollers[recordId] = setInterval(function(){
-    tries++;
-    if (tries > 18) { stopAiPoll(recordId); return; }
-    var store = currentStore();
-    var d = document.getElementById("recvDate");
-    var payload = {};
-    if (store) payload.store = store;
-    if (d && d.value) payload.date = d.value;
-    callWorker("receiveList", payload).then(function(j){
-      if (!j || !j.ok) return;
-      var rows = j.records || [];
-      for (var i = 0; i < rows.length; i++) {
-        var id = pick(rows[i], "record_id", "recordId");
-        if (id !== recordId) continue;
-        var ai = pick(rows[i], "AI識別數量", "aiQty");
-        if (ai !== "") {
-          recvRows[recordId] = rows[i];
-          var el = document.getElementById("aiQty-" + recordId);
-          if (el) el.textContent = ai;
-          var ps = document.getElementById("photostatus-" + recordId);
-          if (ps) ps.textContent = "✓ 飛書 AI 已認：約 " + ai + " 件（只係參考，請核對實收數再確認）。";
-          stopAiPoll(recordId);
-        }
-      }
-    });
-  }, 10000);
-}
-function stopAiPoll(recordId){
-  if (aiPollers[recordId]) { clearInterval(aiPollers[recordId]); delete aiPollers[recordId]; }
-}
+// （2026-11-30：AI 認出嚟嘅數量唔再顯示，影相之後唔再 poll 等 AI 填數——
+// 嗰欄喺飛書從來未出過數，職員直接填實收數。相片上載本身唔受影響。）
 
 // ===== 確認收貨／未收到 =====
 function readQtyInput(recordId){
@@ -530,7 +509,7 @@ function confirmReceive(recordId){
 // ===== 一次確認全部 =====
 // 一次過確認嗰日嗰間舖全部「待確認」行：冇填實收數嗰行按分配數（上午送貨量）確認；已填數嗰行按填嗰個數，
 // 唔啱分配數就標「數量不符」；已收齊／未收到／數量不符嗰啲唔郁。門店職員個門店 selector 鎖死自己間舖，
-// admin 要揀一間門店先撳得（「全部門店」唔可以一次確認全部）。填咗 0 件嗰行唔會計入（0 件＝未收到，
+// admin 要揀一間門店先撳得（未揀門店唔可以一次確認全部）。填咗 0 件嗰行唔會計入（0 件＝未收到，
 // 要逐行撳「未收到」）；分配數係 0 或者空白、又冇填數嗰行都唔會計入。
 function confirmAllReceive(){
   var store = currentStore();
