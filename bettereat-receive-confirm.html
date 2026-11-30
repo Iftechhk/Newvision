@@ -75,7 +75,7 @@
 
   <div class="meta">門店收貨確認：睇今日分咗幾多貨，影收貨紙張相，填實際收到幾多件，確認入帳。任何門店職員登入就做到，唔使管理員密碼。</div>
 
-  <div class="note">💡 用法：每款貨影一張收貨紙張相（紙攤平、鏡頭正上方、成頁入鏡），喺「實際收到」填返真實收咗幾多件，再撳「✓ 確認收貨」入帳。如果同分配數量唔同，系統會標做「數量不符」。乜都冇收到就撳「未收到」。全部啱數嗰陣可以直接撳「✓ 一次確認全部」一次過確認晒嗰日嗰間舖全部待確認行（未填數嗰行按分配數入帳）。再上載相會取代舊相。已收齊／數量不符嘅行會喺列表隱藏，喺飛書「收貨記錄」檢視睇返。</div>
+  <div class="note">💡 用法：每款貨影一張收貨紙張相（紙攤平、鏡頭正上方、成頁入鏡），喺「實際收到」填返真實收咗幾多件，再撳「✓ 確認收貨」入帳。如果同分配數量唔同，照填實際收到幾多件再確認，嗰行會喺列表隱藏，office 會喺飛書跟進。乜都冇收到就撳「未收到」。全部啱數嗰陣可以直接撳「✓ 一次確認全部」一次過確認晒嗰日嗰間舖全部待確認行（未填數嗰行按分配數入帳）。再上載相會取代舊相。已確認嘅行會喺列表隱藏，喺飛書「收貨記錄」檢視睇返。</div>
 
   <div class="controls">
     <label for="recvDate">日期：</label>
@@ -312,7 +312,6 @@ function loadReceiveListOnly(payload, st){
 }
 function statusBadge(status){
   if (status === "已收齊") return '<span class="badge done">已收齊 ✓</span>';
-  if (status === "數量不符") return '<span class="badge warn">數量不符</span>';
   if (status === "未收到") return '<span class="badge warn">未收到</span>';
   if (status === "部分收貨") return '<span class="badge warn">部分收貨</span>';
   return '<span class="badge">待確認</span>';
@@ -360,15 +359,12 @@ function renderReceiveList(records){
       + '<button class="xbtn danger" onclick="markNotReceived(\'' + esc(id) + '\')">未收到</button>'
       + '</div></div>';
   });
-  var hiddenParts = [];
-  if (doneCount) hiddenParts.push("已收齊 " + doneCount + " 行");
-  if (mismatchCount) hiddenParts.push("數量不符 " + mismatchCount + " 行");
-  var hiddenText = hiddenParts.join("、");
-  var doneLine = hiddenText ? '<div style="font-size:13px;color:#4a6076;margin-bottom:10px;">今日' + hiddenText + "（已隱藏）</div>" : "";
+  var hiddenCount = doneCount + mismatchCount;
+  var doneLine = hiddenCount ? '<div style="font-size:13px;color:#4a6076;margin-bottom:10px;">今日已確認 ' + hiddenCount + " 行（已隱藏）</div>" : "";
   if (!html) {
     document.getElementById("recvList").innerHTML = doneLine
-      + (hiddenText
-        ? '<div class="card"><div style="color:#71879a;">今日收貨全部已確認（' + hiddenText + '）。</div></div>'
+      + (hiddenCount
+        ? '<div class="card"><div style="color:#71879a;">今日收貨全部已確認（已確認 ' + hiddenCount + ' 行）。</div></div>'
         : '<div class="card"><div style="color:#71879a;">今日未有收貨記錄。收到未列出嚟嘅貨，可以喺下面「加一項收貨」加行。</div></div>');
   } else {
     document.getElementById("recvList").innerHTML = doneLine + html;
@@ -488,7 +484,7 @@ function confirmReceive(recordId){
   var expNum = Number(pick(r, "上午送貨量", "expectedQty"));
   if (qty === 0) return markNotReceived(recordId);
   if (!isNaN(expNum) && qty !== expNum) {
-    if (!confirm("實際收到 " + qty + " 件，同今日分配 " + expNum + " 件唔同。確認之後會入帳 " + qty + " 件，並標做「數量不符」。肯定？")) return Promise.resolve(false);
+    if (!confirm("實際收到 " + qty + " 件，同今日分配 " + expNum + " 件唔同。確認之後會入帳 " + qty + " 件。肯定？")) return Promise.resolve(false);
   }
   setStatus("確認緊收貨…");
   return callWorker("receiveUpdate", { recordId: recordId, confirmedQty: qty }).then(function(j){
@@ -503,8 +499,8 @@ function confirmReceive(recordId){
       }
       // 數量唔啱：入帳咗，再標「數量不符」等 admin 跟（呢步失敗都唔影響入帳）
       return callWorker("receiveStatus", { recordId: recordId, status: "數量不符" }).then(function(j3){
-        if (!j3 || !j3.ok) setStatus("✓ 已入帳 " + qty + " 件，但標「數量不符」失敗（" + errText(j3 && j3.error) + "），請喺飛書手動標返。", true);
-        else setStatus("✓ 已入帳 " + qty + " 件（同分配 " + expNum + " 件唔同），已標做「數量不符」。", true);
+        if (!j3 || !j3.ok) setStatus("✓ 已入帳 " + qty + " 件，但狀態更新失敗（" + errText(j3 && j3.error) + "），請話返俾 office 知喺飛書跟進。", true);
+        else setStatus("✓ 已入帳 " + qty + " 件（同分配 " + expNum + " 件唔同）。", true);
         loadReceiveList();
         return true;
       });
@@ -549,7 +545,7 @@ function confirmAllReceive(){
   if (!pending.length) { setStatus("待確認嘅行都確認唔到（冇分配數／填咗 0 件），請逐行填返實收數再確認。"); return Promise.resolve(false); }
   var msg = "一次確認全部 " + pending.length + " 行（共 " + total + " 件）？\n"
     + "· 冇填實收數嘅行會按分配數確認 → 已收齊\n"
-    + "· 已填數嘅行（" + filledCount + " 行）按填嗰個數，唔啱分配數會標「數量不符」\n"
+    + "· 已填數嘅行（" + filledCount + " 行）按填嗰個數入帳\n"
     + "· 已經確認／未收到嘅行唔會再郁"
     + (zeroCount ? "\n· 填咗 0 件嗰 " + zeroCount + " 行唔會確認（0 件＝未收到，請逐行撳「未收到」）" : "")
     + (noQtyCount ? "\n· 冇分配數又冇填數嗰 " + noQtyCount + " 行唔會確認" : "");
@@ -563,7 +559,7 @@ function confirmAllReceive(){
       return false;
     }
     var c = (j.confirmed || []).length, m = (j.mismatch || []).length, s = (j.skipped || []).length;
-    setStatus("✓ 一次確認完成：已收齊 " + c + " 行" + (m ? "、數量不符 " + m + " 行" : "") + (s ? "、跳過 " + s + " 行（冇數）" : "") + "。", true);
+    setStatus("✓ 一次確認完成：已確認 " + (c + m) + " 行" + (s ? "、跳過 " + s + " 行（冇數）" : "") + "。", true);
     loadReceiveList();
     return true;
   });
