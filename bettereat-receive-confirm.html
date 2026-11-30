@@ -75,12 +75,13 @@
 
   <div class="meta">門店收貨確認：睇今日分咗幾多貨，影收貨紙張相，填實際收到幾多件，確認入帳。任何門店職員登入就做到，唔使管理員密碼。</div>
 
-  <div class="note">💡 用法：每款貨影一張收貨紙張相（紙攤平、鏡頭正上方、成頁入鏡），上載後飛書 AI 會認數量（要等一陣，AI 數只係參考）；喺「實際收到」填返真實收咗幾多件，再撳「✓ 確認收貨」入帳。如果同分配數量唔同，系統會標做「數量不符」。乜都冇收到就撳「未收到」。再上載相會取代舊相。</div>
+  <div class="note">💡 用法：每款貨影一張收貨紙張相（紙攤平、鏡頭正上方、成頁入鏡），上載後飛書 AI 會認數量（要等一陣，AI 數只係參考）；喺「實際收到」填返真實收咗幾多件，再撳「✓ 確認收貨」入帳。如果同分配數量唔同，系統會標做「數量不符」。乜都冇收到就撳「未收到」。全部啱數嗰陣可以直接撳「✓ 一次確認全部」一次過確認晒嗰日嗰間舖全部待確認行（未填數嗰行按分配數入帳）。再上載相會取代舊相。</div>
 
   <div class="controls">
     <label for="recvDate">日期：</label>
     <input type="date" id="recvDate" onchange="loadReceiveList()">
     <button class="xbtn" onclick="loadReceiveList()">🔄 重新載入</button>
+    <button class="xbtn primary" onclick="confirmAllReceive()">✓ 一次確認全部</button>
   </div>
   <div class="err" id="recvStatus"></div>
   <div id="dispatchInfo"></div>
@@ -524,6 +525,63 @@ function confirmReceive(recordId){
         return true;
       });
     });
+  });
+}
+// ===== 一次確認全部 =====
+// 一次過確認嗰日嗰間舖全部「待確認」行：冇填實收數嗰行按分配數（上午送貨量）確認；已填數嗰行按填嗰個數，
+// 唔啱分配數就標「數量不符」；已收齊／未收到／數量不符嗰啲唔郁。門店職員個門店 selector 鎖死自己間舖，
+// admin 要揀一間門店先撳得（「全部門店」唔可以一次確認全部）。填咗 0 件嗰行唔會計入（0 件＝未收到，
+// 要逐行撳「未收到」）；分配數係 0 或者空白、又冇填數嗰行都唔會計入。
+function confirmAllReceive(){
+  var store = currentStore();
+  if (!store) { setStatus("請先揀一間門店再一次確認全部。"); return Promise.resolve(false); }
+  var d = document.getElementById("recvDate");
+  var dateStr = (d && d.value) ? d.value : todayStr();
+  var pendingAll = 0, pending = [], qtyById = {}, total = 0, filledCount = 0, zeroCount = 0, noQtyCount = 0;
+  for (var id in recvRows) {
+    var r = recvRows[id];
+    var status = pick(r, "收貨狀態", "狀態", "status");
+    if (status !== "待確認") continue;
+    pendingAll++;
+    var expNum = Number(pick(r, "上午送貨量", "expectedQty"));
+    var el = document.getElementById("recvQty-" + id);
+    var raw = el ? String(el.value || "").trim() : "";
+    var qty;
+    if (raw === "") {
+      if (isNaN(expNum) || expNum <= 0) { noQtyCount++; continue; }
+      qty = expNum;
+    } else {
+      if (!/^\d+$/.test(raw)) { setStatus("「實際收到」有行填咗唔係整數，請改返先一次確認。"); return Promise.resolve(false); }
+      qty = parseInt(raw, 10);
+      if (qty > 9999) { setStatus("「實際收到」要填 0–9999 嘅整數。"); return Promise.resolve(false); }
+      if (qty === 0) { zeroCount++; continue; }
+      qtyById[id] = qty;
+      filledCount++;
+    }
+    pending.push(id);
+    total += qty;
+  }
+  if (!pendingAll) { setStatus("呢日呢間舖冇待確認嘅收貨行。", true); return Promise.resolve(false); }
+  if (!pending.length) { setStatus("待確認嘅行都確認唔到（冇分配數／填咗 0 件），請逐行填返實收數再確認。"); return Promise.resolve(false); }
+  var msg = "一次確認全部 " + pending.length + " 行（共 " + total + " 件）？\n"
+    + "· 冇填實收數嘅行會按分配數確認 → 已收齊\n"
+    + "· 已填數嘅行（" + filledCount + " 行）按填嗰個數，唔啱分配數會標「數量不符」\n"
+    + "· 已經確認／未收到嘅行唔會再郁"
+    + (zeroCount ? "\n· 填咗 0 件嗰 " + zeroCount + " 行唔會確認（0 件＝未收到，請逐行撳「未收到」）" : "")
+    + (noQtyCount ? "\n· 冇分配數又冇填數嗰 " + noQtyCount + " 行唔會確認" : "");
+  if (!confirm(msg)) return Promise.resolve(false);
+  setStatus("一次確認緊 " + pending.length + " 行…（可能要等一陣，唔好熄頁）");
+  var payload = { date: dateStr, store: store };
+  if (filledCount) payload.qtyById = qtyById;
+  return callWorker("receiveConfirmAll", payload).then(function(j){
+    if (!j || !j.ok) {
+      setStatus("一次確認失敗：" + errText(j && j.error) + (j && j.partial ? "（部分行可能已經完成，請重新載入後再撳一次。）" : "（未有行被確認，可以再試。）"));
+      return false;
+    }
+    var c = (j.confirmed || []).length, m = (j.mismatch || []).length, s = (j.skipped || []).length;
+    setStatus("✓ 一次確認完成：已收齊 " + c + " 行" + (m ? "、數量不符 " + m + " 行" : "") + (s ? "、跳過 " + s + " 行（冇數）" : "") + "。", true);
+    loadReceiveList();
+    return true;
   });
 }
 function markNotReceived(recordId){
