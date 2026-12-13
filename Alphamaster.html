@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%230b5fa5'/%3E%3Cpath d='M7 22l11-12 11 12-4.2 1.8L18 16.5l-6.8 7.3L7 22z' fill='%23fff'/%3E%3Cpath d='M11 25.5h14' stroke='%237ec8ff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
     <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ALPHA%20MASTER%20Logistics%20System%22%2C%22short_name%22%3A%22Alpha%20Master%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230b5fa5%22%2C%22theme_color%22%3A%22%230b5fa5%22%7D" />
     <title>ALPHA MASTER Logistics System</title>
-    <link rel="preconnect" href="https://alpha-master-api.yan-lam.workers.dev" crossorigin />
+    <link rel="preconnect" href="https://alpha-master-api.alphamaster.workers.dev" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -1576,7 +1576,7 @@
       function findCase(ref) { return CASES.filter(function (c) { return c.ref === ref; })[0]; }
 
       /* ---------- 飛書即時接駁（Worker API；失敗跌返快照） ---------- */
-      var API_BASE = "https://alpha-master-api.yan-lam.workers.dev";
+      var API_BASE = "https://alpha-master-api.alphamaster.workers.dev";
       function apiFetch(path, opts) {
         var ctrl = ("AbortController" in window) ? new AbortController() : null;
         var init = opts || {};
