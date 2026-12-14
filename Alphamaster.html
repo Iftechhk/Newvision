@@ -780,9 +780,9 @@
       </div>
     </div>
 
-    <!-- 付款確認與 Supporting 上載 -->
-    <div class="auth-overlay" id="pay-overlay" style="display:none;">
-      <div class="auth-card" style="max-width:440px">
+    <!-- 付款確認與 Supporting 上載（浮動小視窗） -->
+    <div id="pay-overlay" style="display:none;position:fixed;inset:0;z-index:260;background:rgba(15,23,42,.52);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:20px;">
+      <div style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-width:440px;width:100%;padding:24px 22px;display:flex;flex-direction:column;">
         <div class="auth-brand">ALPHA MASTER</div>
         <h2 id="pay-modal-title">確認付款狀態</h2>
         <p class="auth-note" id="pay-modal-desc">可選擇上載銀行入數紙、轉帳截圖或 PDF 作為付款證明（Supporting），系統會自動附加到飛書發票記錄。</p>
@@ -1621,7 +1621,8 @@
       }
       var PAY_CTX = null;
       function togglePay(recordId, nextPay) {
-        nextPay = canon(nextPay);
+        var npMap = { Received: "已收", Paid: "已付", Unpaid: "未收", "Not Received": "未收", "Not Paid": "未付" };
+        nextPay = npMap[String(nextPay || "").trim()] || canon(nextPay);
         if (!recordId || !nextPay || state.payBusy) return;
         if (nextPay === "已收" || nextPay === "已付") {
           var ov = document.getElementById("pay-overlay");
@@ -6301,6 +6302,7 @@
         var err = document.getElementById("pay-modal-err");
         if (!ov || !cBtn || !xBtn) return;
         xBtn.addEventListener("click", function () { ov.style.display = "none"; PAY_CTX = null; });
+        ov.addEventListener("click", function (ev) { if (ev.target === ov) { ov.style.display = "none"; PAY_CTX = null; } });
         cBtn.addEventListener("click", async function () {
           if (!PAY_CTX) return;
           var ctx = PAY_CTX;
