@@ -556,6 +556,39 @@
       .auth-btn { margin-top: 12px; padding: 11px; font-size: 15px; }
       .auth-result { margin-top: 10px; font-size: 13px; color: var(--brand); word-break: break-all; }
       #user-chip-name { font-weight: 600; }
+      .qf-head, .qf-line {
+        display: grid;
+        grid-template-columns: minmax(170px, 2.2fr) 84px 100px 84px 82px 92px 108px 36px;
+        gap: 8px;
+        align-items: center;
+      }
+      .qf-head {
+        font-size: 12px; font-weight: 700; color: var(--ink-2);
+        padding: 6px 10px; margin-bottom: 6px;
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
+      }
+      .qf-head .r { text-align: right; }
+      .qf-line {
+        padding: 6px 10px; margin-bottom: 6px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      }
+      .qf-line input, .qf-line select {
+        width: 100%; padding: 7px 10px; font-size: 14px;
+        border: 1px solid var(--line-strong); border-radius: 8px;
+        background: var(--surface); color: var(--ink);
+      }
+      .qf-line input:focus, .qf-line select:focus {
+        outline: none; border-color: var(--brand); box-shadow: 0 0 0 2px rgba(11,95,165,.15);
+      }
+      .qf-line .qf-l-price, .qf-line .qf-l-qty, .qf-line .qf-l-rate { text-align: right; }
+      .qf-line .qf-l-sub { text-align: right; font-weight: 700; font-size: 13.5px; color: var(--brand); white-space: nowrap; }
+      .qf-del { width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 8px; border: 1px solid rgba(220,38,38,.25); background: rgba(220,38,38,.08); color: #dc2626; cursor: pointer; font-weight: 700; }
+      .qf-del:hover { background: #dc2626; color: #fff; }
+      @media (max-width: 900px) {
+        .qf-head { display: none; }
+        .qf-line { grid-template-columns: 1fr 1fr; padding: 10px; }
+        .qf-line .qf-l-name { grid-column: 1 / -1; }
+      }
     </style>
   </head>
   <body>
@@ -1579,7 +1612,10 @@
           var rate = Number(ln.querySelector(".qf-l-rate").value) || 0;
           var curr = ln.querySelector(".qf-l-curr").value;
           var eff = rate > 0 ? rate : (FX_HKD[curr] || 1);
-          sum += price * qty * eff;
+          var rowAmt = price * qty * eff;
+          var subEl = ln.querySelector(".qf-l-sub");
+          if (subEl) subEl.textContent = fmt(rowAmt);
+          sum += rowAmt;
         });
         tot.textContent = fmt(sum);
       }
@@ -3194,15 +3230,19 @@
       }
       function qfLineHtml(l) {
         l = l || {};
-        var curOpts = ["HKD", "CNY", "USD", "EUR"].map(function (c) { return '<option value="' + c + '"' + (l.curr === c ? " selected" : "") + ">" + c + "</option>"; }).join("");
-        return '<div class="qf-line" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;align-items:center">' +
-          '<input class="qf-l-name" type="text" placeholder="收費名稱" value="' + esc(l.name || "") + '" style="flex:2;min-width:150px">' +
+        var cur = l.curr || "HKD";
+        var rate = l.rate == null ? refRate(cur) : l.rate;
+        var sub = (Number(l.price) || 0) * (Number(l.qty) || 0) * (Number(rate) > 0 ? Number(rate) : (FX_HKD[cur] || 1));
+        var curOpts = ["HKD", "CNY", "USD", "EUR"].map(function (c) { return '<option value="' + c + '"' + (cur === c ? " selected" : "") + ">" + c + "</option>"; }).join("");
+        return '<div class="qf-line">' +
+          '<input class="qf-l-name" type="text" placeholder="收費名稱（如 AIR FREIGHT）" value="' + esc(l.name || "") + '">' +
           '<select class="qf-l-curr">' + curOpts + "</select>" +
-          '<input class="qf-l-price" type="number" step="0.01" min="0" placeholder="單價" value="' + (l.price == null ? "" : l.price) + '" style="width:100px">' +
-          '<input class="qf-l-unit" type="text" placeholder="單位" value="' + esc(l.unit || "") + '" style="width:80px">' +
-          '<input class="qf-l-qty" type="number" step="0.01" min="0" placeholder="數量" value="' + (l.qty == null ? "" : l.qty) + '" style="width:80px">' +
-          '<input class="qf-l-rate" type="number" step="0.0001" min="0" placeholder="匯率（參考）" value="' + (l.rate == null ? esc(refRate(l.curr || "HKD")) : l.rate) + '" style="width:130px">' +
-          '<button type="button" class="btn btn-ghost" data-action="qf-del-line" style="padding:2px 8px">✕</button></div>';
+          '<input class="qf-l-price" type="number" step="0.01" min="0" placeholder="0.00" value="' + (l.price == null ? "" : l.price) + '">' +
+          '<input class="qf-l-unit" type="text" placeholder="KG/SHPT" value="' + esc(l.unit || "") + '">' +
+          '<input class="qf-l-qty" type="number" step="0.01" min="0" placeholder="1" value="' + (l.qty == null ? "" : l.qty) + '">' +
+          '<input class="qf-l-rate" type="number" step="0.0001" min="0" placeholder="匯率" value="' + esc(rate) + '">' +
+          '<span class="qf-l-sub mono">' + fmt(sub) + '</span>' +
+          '<button type="button" class="qf-del" data-action="qf-del-line" title="刪除此行">✕</button></div>';
       }
       function viewQuotations() {
         var list = QUOTATIONS.filter(function (q) {
@@ -3263,7 +3303,7 @@
           '<div id="qf-addcust-result" style="margin-top:10px"></div></div>' +
           '<datalist id="qf-portlist">' + portOpts + "</datalist>" +
           '<h3 class="section-title" style="margin-top:14px">收費項目</h3>' +
-          '<div id="qf-lines"></div>' +
+          '<div class="qf-head"><span>收費名稱</span><span>貨幣</span><span class="r">單價</span><span>單位</span><span class="r">數量</span><span class="r">匯率</span><span class="r">小計 (HKD)</span><span></span></div><div id="qf-lines"></div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px"><button type="button" class="btn btn-ghost" data-action="qf-add-line">＋ 加一行</button>' +
           '<select id="qf-rate-sel">' + rateOpts + '</select><button type="button" class="btn btn-ghost" data-action="qf-add-rate">由範本加入</button>' +
           '<span class="small muted">預計總額：HKD <strong id="qf-total">0.00</strong></span></div>' +
