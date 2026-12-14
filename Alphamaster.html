@@ -1863,6 +1863,8 @@
         set("em-subj-label", tt("主旨 (Subject)", "Subject"));
         set("em-body-label", tt("內文 (Message)", "Message"));
         set("em-send-btn", tt("系統直接寄出", "Send via Server"));
+        var emSendBtn = document.getElementById("em-send-btn");
+        if (emSendBtn) emSendBtn.style.display = (AUTH && AUTH.user && AUTH.user.role === "管理員") ? "" : "none";
         set("em-mailto-btn", tt("用本機電郵軟件開啟", "Open Mail App"));
         set("em-attach-note", opts.pdfUrl ? tt("PDF 連結／附件：", "PDF Link / Attachment: ") + (opts.fileName || opts.ref || "Document.pdf") : tt("尚未附加 PDF（可先等待自動生成後再寄出）", "No PDF attached yet"));
         set("em-status", "");
