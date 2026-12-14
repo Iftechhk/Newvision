@@ -796,9 +796,9 @@
       </div>
     </div>
 
-    <!-- 一鍵電郵發送 -->
-    <div class="auth-overlay" id="email-overlay" style="display:none;">
-      <div class="auth-card" style="max-width:540px">
+    <!-- 一鍵電郵發送（浮動小視窗） -->
+    <div id="email-overlay" style="display:none;position:fixed;inset:0;z-index:260;background:rgba(15,23,42,.52);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:20px;">
+      <div style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-width:540px;width:100%;padding:24px 22px;display:flex;flex-direction:column;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <div class="auth-brand" id="em-title">SEND EMAIL</div>
           <button type="button" class="btn ghost small" id="em-close">✕</button>
@@ -1866,7 +1866,7 @@
         var to = (document.getElementById("em-to") || {}).value || "";
         var subj = (document.getElementById("em-subj") || {}).value || "";
         var body = (document.getElementById("em-body") || {}).value || "";
-        a.href = "mailto:" + encodeURIComponent(to) + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body);
+        a.href = "mailto:" + to.trim() + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body);
       }
       function normSupplier(s) {
         return { recordId: s.recordId || "", name: s.name || "", type: s.type || "", contact: s.contact || "", phone: s.phone || "", email: s.email || "", address: s.address || "", terms: s.terms || "", note: s.note || "" };
