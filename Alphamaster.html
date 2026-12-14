@@ -1793,12 +1793,13 @@
       function deriveDocGen() {
         var out = [];
         CASES.forEach(function (c) {
-          var hasInv = INVOICES.some(function (i) { return i.case === c.ref && i.cat === "客人發票"; });
-          if (!c.invoiceDoc && !c.quotationDoc && !hasInv) return;
+          var hasInv = INVOICES.some(function (i) { return i.case === c.ref && i.cat === "客人發票"; }) || (c.files && c.files.some(function (f) { return f.key === "invoice"; }));
+          var hasQuote = !!(c.quotationDoc || (c.files && c.files.some(function (f) { return f.key === "quotation"; })) || (c.linkedQuotations && c.linkedQuotations.length > 0));
+          if (!c.invoiceDoc && !hasQuote && !hasInv) return;
           var notes = [];
           if (c.quotationDoc) notes.push("報價單：" + c.quotationDoc);
           if (c.invoiceDoc) notes.push("客人發票：" + c.invoiceDoc);
-          out.push({ "case": c.ref, quote: c.quotationDoc ? "已生成" : "未生成", invoice: (c.invoiceDoc || hasInv) ? "已生成" : "未生成", note: notes.join("；") });
+          out.push({ "case": c.ref, quote: hasQuote ? "已生成" : "未生成", invoice: (c.invoiceDoc || hasInv) ? "已生成" : "未生成", note: notes.join("；") });
         });
         return out;
       }
