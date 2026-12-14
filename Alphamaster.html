@@ -1597,6 +1597,7 @@
         var h = '<span class="badge ' + p.cls + '">' + esc(p.label) + "</span>";
         if (state.dataMode === "live" && p.next && i.recordId) {
           h += ' <button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:12px" data-action="toggle-pay" data-invoice-id="' + esc(i.recordId) + '" data-next-pay="' + esc(p.next) + '">' + esc(p.nextLabel) + "</button>";
+          h += ' <button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:12px" data-action="upload-supporting" data-invoice-id="' + esc(i.recordId) + '" data-invoice-no="' + esc(i.no || "") + '" title="上載付款證明">📎 Supporting</button>';
         }
         return h;
       }
@@ -1611,38 +1612,43 @@
         }
         return "";
       }
-      function execTogglePay(recordId, nextPay) {
-        if (!recordId || !nextPay || state.payBusy) return Promise.resolve(false);
-        state.payBusy = true;
-        return apiJson("/api/invoices/" + encodeURIComponent(recordId), "PATCH", { pay: nextPay }).then(function (r) {
-          state.payBusy = false;
-          if (r.status === 200 && r.body && r.body.ok) { refreshLive(); return true; }
-          alert("更新付款狀態失敗：" + apiErrorText(r, "未知錯誤"));
-          return false;
-        }).catch(function () { state.payBusy = false; alert("更新付款狀態失敗：網絡錯誤"); return false; });
-      }
       var PAY_CTX = null;
+      function openSupportingModal(recordId, invNo) {
+        var ov = document.getElementById("pay-overlay");
+        if (!ov || !recordId) return;
+        PAY_CTX = { recordId: recordId, invNo: invNo || "" };
+        var ttl = document.getElementById("pay-modal-title");
+        var btn = document.getElementById("pay-confirm-btn");
+        var fin = document.getElementById("pay-file-input");
+        var err = document.getElementById("pay-modal-err");
+        if (ttl) ttl.textContent = tt("上載付款證明（Supporting）", "Upload Payment Supporting") + (invNo ? " — " + invNo : "");
+        if (btn) btn.textContent = tt("上載到飛書", "Upload to Feishu");
+        if (fin) fin.value = "";
+        if (err) err.textContent = "";
+        ov.style.display = "flex";
+      }
       function togglePay(recordId, nextPay) {
         var npMap = { Received: "已收", Paid: "已付", Unpaid: "未收", "Not Received": "未收", "Not Paid": "未付" };
         nextPay = npMap[String(nextPay || "").trim()] || canon(nextPay);
-        if (!recordId || !nextPay || state.payBusy) return;
-        if (nextPay === "已收" || nextPay === "已付") {
-          var ov = document.getElementById("pay-overlay");
-          if (ov) {
-            PAY_CTX = { recordId: recordId, nextPay: nextPay };
-            var ttl = document.getElementById("pay-modal-title");
-            var btn = document.getElementById("pay-confirm-btn");
-            var fin = document.getElementById("pay-file-input");
-            var err = document.getElementById("pay-modal-err");
-            if (ttl) ttl.textContent = nextPay === "已收" ? tt("確認已收款（可附 Supporting）", "Mark Received (Optional Supporting)") : tt("確認已付款（可附 Supporting）", "Mark Paid (Optional Supporting)");
-            if (btn) btn.textContent = nextPay === "已收" ? tt("確認已收款", "Confirm Received") : tt("確認已付款", "Confirm Paid");
-            if (fin) fin.value = "";
-            if (err) err.textContent = "";
-            ov.style.display = "flex";
-            return;
-          }
+        if (!recordId || !nextPay) return;
+        var inv = INVOICES.filter(function (x) { return x.recordId === recordId; })[0];
+        var prevPay = inv ? inv.pay : "";
+        if (inv) {
+          if (inv.cat === "供應商發票" && nextPay === "未收") nextPay = "未付";
+          inv.pay = nextPay;
+          render();
         }
-        execTogglePay(recordId, nextPay);
+        apiJson("/api/invoices/" + encodeURIComponent(recordId), "PATCH", { pay: nextPay }).then(function (r) {
+          if (r.status === 200 && r.body && r.body.ok) {
+            refreshLive();
+          } else {
+            if (inv) { inv.pay = prevPay; render(); }
+            alert("更新付款狀態失敗：" + apiErrorText(r, "未知錯誤"));
+          }
+        }).catch(function () {
+          if (inv) { inv.pay = prevPay; render(); }
+          alert("更新付款狀態失敗：網絡錯誤");
+        });
       }
       function recalcCaseTotalsLocal(ref) {
         var cs = CASES.filter(function (x) { return x.ref === ref; })[0];
@@ -5161,6 +5167,7 @@
         if (!t) return;
         if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "toggle-charge-card") { state.chargeCardOpen = !state.chargeCardOpen; render(); }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "toggle-pay") { togglePay(t.getAttribute("data-invoice-id"), t.getAttribute("data-next-pay")); }
+        else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "upload-supporting") { openSupportingModal(t.getAttribute("data-invoice-id"), t.getAttribute("data-invoice-no")); }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "qf-add-line") { var qfl = document.getElementById("qf-lines"); if (qfl) { var d1 = document.createElement("div"); d1.innerHTML = qfLineHtml({}); qfl.appendChild(d1.firstChild); } }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "qf-del-line") { var ln = t.closest(".qf-line"); if (ln) { ln.remove(); updQfTotal(); } }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "qf-add-rate") {
@@ -6326,25 +6333,27 @@
           var ctx = PAY_CTX;
           err.textContent = "";
           cBtn.disabled = true;
+          if (!fin || !fin.files || !fin.files[0]) {
+            err.textContent = tt("請先選擇要上載的檔案（PNG / JPG / PDF）", "Please select a file (PNG / JPG / PDF)");
+            cBtn.disabled = false;
+            return;
+          }
           try {
-            if (fin && fin.files && fin.files[0]) {
-              cBtn.textContent = tt("正在上載 Supporting…", "Uploading supporting…");
-              var fd = new FormData();
-              fd.append("file", fin.files[0]);
-              var headers = {};
-              if (AUTH && AUTH.token) headers["Authorization"] = "Bearer " + AUTH.token;
-              var ur = await fetch(API_BASE + "/api/invoices/" + encodeURIComponent(ctx.recordId) + "/upload", { method: "POST", headers: headers, body: fd });
-              var ud = await ur.json().catch(function () { return {}; });
-              if (!ur.ok || !ud.ok) {
-                err.textContent = tt("上載 Supporting 失敗：", "Upload failed: ") + (ud.error || ur.status);
-                cBtn.disabled = false;
-                cBtn.textContent = ctx.nextPay === "已收" ? tt("確認已收款", "Confirm Received") : tt("確認已付款", "Confirm Paid");
-                return;
-              }
+            cBtn.textContent = tt("正在上載到飛書…", "Uploading to Feishu…");
+            var fd = new FormData();
+            fd.append("file", fin.files[0]);
+            var headers = {};
+            if (AUTH && AUTH.token) headers["Authorization"] = "Bearer " + AUTH.token;
+            var ur = await fetch(API_BASE + "/api/invoices/" + encodeURIComponent(ctx.recordId) + "/upload", { method: "POST", headers: headers, body: fd });
+            var ud = await ur.json().catch(function () { return {}; });
+            if (!ur.ok || !ud.ok) {
+              err.textContent = tt("上載失敗：", "Upload failed: ") + (ud.error || ur.status);
+              cBtn.textContent = tt("上載到飛書", "Upload to Feishu");
+              return;
             }
-            cBtn.textContent = tt("正在更新狀態…", "Updating status…");
-            var ok = await execTogglePay(ctx.recordId, ctx.nextPay);
-            if (ok) { ov.style.display = "none"; PAY_CTX = null; }
+            ov.style.display = "none";
+            PAY_CTX = null;
+            refreshLive();
           } catch (e) {
             err.textContent = tt("網絡錯誤，請稍後再試", "Network error");
           } finally {
