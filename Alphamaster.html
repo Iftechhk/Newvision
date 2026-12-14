@@ -813,7 +813,9 @@
         <div class="auth-error" id="em-status"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button class="btn primary" id="em-send-btn" type="button">Send via Server</button>
+          <a class="btn ghost" id="em-gmail-btn" href="#" target="_blank" rel="noopener">Open in Gmail</a>
           <a class="btn ghost" id="em-mailto-btn" href="#">Open Mail App</a>
+          <button class="btn ghost" id="em-copy-btn" type="button">Copy</button>
         </div>
       </div>
     </div>
@@ -1867,6 +1869,8 @@
         var subj = (document.getElementById("em-subj") || {}).value || "";
         var body = (document.getElementById("em-body") || {}).value || "";
         a.href = "mailto:" + to.trim() + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body);
+        var g = document.getElementById("em-gmail-btn");
+        if (g) g.href = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(to.trim()) + "&su=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body);
       }
       function normSupplier(s) {
         return { recordId: s.recordId || "", name: s.name || "", type: s.type || "", contact: s.contact || "", phone: s.phone || "", email: s.email || "", address: s.address || "", terms: s.terms || "", note: s.note || "" };
@@ -6120,6 +6124,19 @@
         ["em-to", "em-subj", "em-body"].forEach(function (id) { var n = document.getElementById(id); if (n) n.addEventListener("input", updateMailtoHref); });
         var emMailto = document.getElementById("em-mailto-btn");
         if (emMailto) emMailto.addEventListener("click", function () { if (EMAIL_CTX) logAudit("開啟電郵軟件", EMAIL_CTX.ref || "", (document.getElementById("em-to") || {}).value || ""); });
+        var emCopy = document.getElementById("em-copy-btn");
+        if (emCopy) emCopy.addEventListener("click", function () {
+          var to = ((document.getElementById("em-to") || {}).value || "").trim();
+          var subj = ((document.getElementById("em-subj") || {}).value || "").trim();
+          var body = ((document.getElementById("em-body") || {}).value || "").trim();
+          var txt = "To: " + to + "\nSubject: " + subj + "\n\n" + body;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function () {
+              var st = document.getElementById("em-status");
+              if (st) { st.style.color = "#34d399"; st.textContent = tt("已複製電郵內容，可直接貼入任何電郵軟件！", "Copied! Paste into any email app."); }
+            });
+          }
+        });
         var emSend = document.getElementById("em-send-btn");
         if (emSend) {
           emSend.addEventListener("click", function () {
