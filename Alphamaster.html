@@ -1602,6 +1602,20 @@
           else alert("更新付款狀態失敗：" + apiErrorText(r, "未知錯誤"));
         }).catch(function () { state.payBusy = false; alert("更新付款狀態失敗：網絡錯誤"); });
       }
+      function recalcCaseTotalsLocal(ref) {
+        var cs = CASES.filter(function (x) { return x.ref === ref; })[0];
+        if (!cs) return;
+        var cust = 0, cost = 0;
+        CHARGES.forEach(function (ch) {
+          if (ch.case !== ref) return;
+          var amt = chargeAmount(ch) || 0;
+          if (ch.cat === "向客收費") cust += amt;
+          else if (ch.cat === "供應商成本") cost += amt;
+        });
+        cs.totalCustomer = Math.round(cust * 100) / 100;
+        cs.totalCost = Math.round(cost * 100) / 100;
+        cs.profit = Math.round((cust - cost) * 100) / 100;
+      }
       function updQfTotal() {
         var tot = document.getElementById("qf-total");
         var box = document.getElementById("qf-lines");
@@ -4035,23 +4049,35 @@
             var payload = { name: name, cat: canon(gv("cf-cat")), curr: gv("cf-curr"), price: price, unit: gv("cf-unit"), qty: qty, standard: !!(rateSel && rateSel.value !== "") };
             var fxVal = Number(gv("cf-fx"));
             if (fxVal > 0) payload.rate = fxVal;
-            state.chargeBusy = true;
-            state.chargeNotice = null;
-            var btn = cform.querySelector('button[type="submit"]');
-            if (btn) { btn.disabled = true; btn.textContent = trText("正在寫入飛書…"); }
-            if (result) result.innerHTML = "";
+            var tmpId = "tmp_" + Date.now();
+            var effRate = payload.rate || FX_HKD[payload.curr] || 1;
+            var optRow = {
+              recordId: tmpId, caseId: c.recordId, case: c.ref,
+              name: payload.name, cat: payload.cat, curr: payload.curr,
+              price: payload.price, rate: payload.rate || null, unit: payload.unit || "",
+              qty: payload.qty, amount: Math.round(payload.price * payload.qty * effRate * 100) / 100,
+              standard: payload.standard
+            };
+            CHARGES.push(optRow);
+            recalcCaseTotalsLocal(c.ref);
+            state.chargeNotice = { ref: c.ref, msg: "⚡ 已即時加入「" + name + "」並更新總額（背景同步飛書中…）" };
+            render();
             apiJson("/api/cases/" + encodeURIComponent(c.recordId) + "/charges", "POST", payload).then(function (r) {
-              state.chargeBusy = false;
               if (!r.body || !r.body.ok) {
-                state.chargeNotice = { ref: c.ref, error: "加入收費失敗，未有寫入飛書：" + apiErrorText(r, "未知錯誤") };
+                CHARGES = CHARGES.filter(function (x) { return x.recordId !== tmpId; });
+                recalcCaseTotalsLocal(c.ref);
+                state.chargeNotice = { ref: c.ref, error: "寫入飛書失敗，已還原：" + apiErrorText(r, "未知錯誤") };
                 render();
                 return;
               }
-              state.chargeNotice = { ref: c.ref, msg: "已加入收費「" + name + "」並寫入飛書；個案總額由飛書公式計算，約半分鐘後自動更新。" };
+              if (r.body.recordId) optRow.recordId = r.body.recordId;
+              state.chargeNotice = { ref: c.ref, msg: "✓ 已即時加入「" + name + "」並同步寫入飛書。" };
+              render();
               refreshLive();
             }).catch(function (e) {
-              state.chargeBusy = false;
-              state.chargeNotice = { ref: c.ref, error: "加入收費失敗，未有寫入飛書：" + (e && e.message ? e.message : "連線失敗") };
+              CHARGES = CHARGES.filter(function (x) { return x.recordId !== tmpId; });
+              recalcCaseTotalsLocal(c.ref);
+              state.chargeNotice = { ref: c.ref, error: "寫入飛書失敗，已還原：" + (e && e.message ? e.message : "連線失敗") };
               render();
             });
           });
@@ -5252,19 +5278,27 @@
             return;
           }
           state.pendingDeleteCharge = "";
-          t.textContent = trText("刪除中…");
+          var delIdx = CHARGES.findIndex(function (x) { return x.recordId === rid2; });
+          var removedRow = delIdx >= 0 ? CHARGES.splice(delIdx, 1)[0] : null;
+          recalcCaseTotalsLocal(state.detailRef);
+          state.chargeNotice = { ref: state.detailRef, msg: "⚡ 已即時移除收費行並更新總額（背景同步飛書中…）" };
+          render();
           apiFetch("/api/charges/" + encodeURIComponent(rid2), { method: "DELETE" }).then(function (r) {
             if (!r.body || !r.body.ok) {
-              state.chargeNotice = { ref: state.detailRef, error: "刪除收費失敗：" + apiErrorText(r, "未知錯誤") };
+              if (removedRow) CHARGES.splice(delIdx, 0, removedRow);
+              recalcCaseTotalsLocal(state.detailRef);
+              state.chargeNotice = { ref: state.detailRef, error: "刪除收費失敗，已還原：" + apiErrorText(r, "未知錯誤") };
               render();
               return;
             }
-            state.chargeNotice = { ref: state.detailRef, msg: "收費行已由飛書刪除；總額約半分鐘後自動更新。" };
+            state.chargeNotice = { ref: state.detailRef, msg: "✓ 收費行已同步由飛書刪除。" };
             logAudit("刪除收費", state.detailRef, rid2);
+            render();
             refreshLive();
-            scheduleTotalsRefresh();
           }).catch(function (e) {
-            state.chargeNotice = { ref: state.detailRef, error: "刪除收費失敗：" + (e && e.message ? e.message : "連線失敗") };
+            if (removedRow) CHARGES.splice(delIdx, 0, removedRow);
+            recalcCaseTotalsLocal(state.detailRef);
+            state.chargeNotice = { ref: state.detailRef, error: "刪除收費失敗，已還原：" + (e && e.message ? e.message : "連線失敗") };
             render();
           });
         }
