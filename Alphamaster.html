@@ -3897,7 +3897,11 @@
           return '<tr><td class="mono">' + esc(s.no) + '</td><td>' + esc(s.customer) + '</td><td class="mono">' + esc(fmtDate(s.asAt)) + '</td><td>' + esc(s.curr) + '</td>' +
             '<td class="num"><strong>' + fmt(s.total) + '</strong></td>' +
             '<td class="num small">' + fmt(s.b0) + '</td><td class="num small">' + fmt(s.b1) + '</td><td class="num small">' + fmt(s.b2) + '</td><td class="num small">' + fmt(s.b3) + '</td><td class="num small">' + fmt(s.b4) + '</td>' +
-            '<td><span class="badge">' + esc(s.status) + '</span></td>' +
+            '<td><select data-stmt-status="' + esc(s.recordId) + '" style="padding:3px 6px;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:12.5px;min-height:28px">' +
+              ["草稿", "已發送", "已結清"].map(function (st) {
+                var lbl = st === "草稿" ? t("草稿", "Draft") : st === "已發送" ? t("已發送", "Sent") : t("已結清", "Settled");
+                return '<option value="' + st + '"' + (s.status === st ? " selected" : "") + '>' + lbl + '</option>';
+              }).join("") + '</select></td>' +
             '<td>' + (s.hasFile && s.fileToken ? viewFileBtn(s.fileToken, s.fileExtra) : '<span class="muted small">' + t("未生成", "Pending") + '</span>') + ' <button type="button" class="preview-link small" data-email-stmt="' + esc(s.recordId) + '">' + t("電郵", "Email") + '</button></td></tr>';
         }).join("");
         var mOpts = '<option value="全部"' + (state.stmtMonth === "全部" ? " selected" : "") + '>' + t("全部月份", "All Months") + '</option>' +
@@ -6368,6 +6372,27 @@
           }
         });
       })();
+    
+      document.addEventListener("change", function (ev) {
+        var sel = ev.target && ev.target.closest ? ev.target.closest("[data-stmt-status]") : null;
+        if (!sel) return;
+        var rid = sel.getAttribute("data-stmt-status");
+        var nextSt = sel.value;
+        var item = STATEMENTS.filter(function (x) { return x.recordId === rid; })[0];
+        var prevSt = item ? item.status : "";
+        if (item) item.status = nextSt;
+        apiJson("/api/statements/" + encodeURIComponent(rid), "PATCH", { status: nextSt }).then(function (r) {
+          if (!r.body || !r.body.ok) {
+            if (item) item.status = prevSt;
+            render();
+            alert("更新對帳單狀態失敗：" + apiErrorText(r, "未知錯誤"));
+          }
+        }).catch(function () {
+          if (item) item.status = prevSt;
+          render();
+          alert("更新對帳單狀態失敗：網絡錯誤");
+        });
+      });
     </script>
   </body>
 </html>
