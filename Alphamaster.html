@@ -780,6 +780,22 @@
       </div>
     </div>
 
+    <!-- 付款確認與 Supporting 上載 -->
+    <div class="auth-overlay" id="pay-overlay" style="display:none;">
+      <div class="auth-card" style="max-width:440px">
+        <div class="auth-brand">ALPHA MASTER</div>
+        <h2 id="pay-modal-title">確認付款狀態</h2>
+        <p class="auth-note" id="pay-modal-desc">可選擇上載銀行入數紙、轉帳截圖或 PDF 作為付款證明（Supporting），系統會自動附加到飛書發票記錄。</p>
+        <label class="auth-label" for="pay-file-input" id="pay-file-label">付款證明 / Supporting（可選，PNG / JPG / PDF）</label>
+        <input class="auth-input" id="pay-file-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*" style="padding:8px" />
+        <div class="auth-error" id="pay-modal-err"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn primary" id="pay-confirm-btn" type="button" style="flex:1">確認並標記已收／已付</button>
+          <button class="btn ghost" id="pay-cancel-btn" type="button">取消</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 一鍵電郵發送 -->
     <div class="auth-overlay" id="email-overlay" style="display:none;">
       <div class="auth-card" style="max-width:540px">
@@ -1593,15 +1609,37 @@
         }
         return "";
       }
+      function execTogglePay(recordId, nextPay) {
+        if (!recordId || !nextPay || state.payBusy) return Promise.resolve(false);
+        state.payBusy = true;
+        return apiJson("/api/invoices/" + encodeURIComponent(recordId), "PATCH", { pay: nextPay }).then(function (r) {
+          state.payBusy = false;
+          if (r.status === 200 && r.body && r.body.ok) { refreshLive(); return true; }
+          alert("更新付款狀態失敗：" + apiErrorText(r, "未知錯誤"));
+          return false;
+        }).catch(function () { state.payBusy = false; alert("更新付款狀態失敗：網絡錯誤"); return false; });
+      }
+      var PAY_CTX = null;
       function togglePay(recordId, nextPay) {
         nextPay = canon(nextPay);
         if (!recordId || !nextPay || state.payBusy) return;
-        state.payBusy = true;
-        apiJson("/api/invoices/" + encodeURIComponent(recordId), "PATCH", { pay: nextPay }).then(function (r) {
-          state.payBusy = false;
-          if (r.status === 200 && r.body && r.body.ok) refreshLive();
-          else alert("更新付款狀態失敗：" + apiErrorText(r, "未知錯誤"));
-        }).catch(function () { state.payBusy = false; alert("更新付款狀態失敗：網絡錯誤"); });
+        if (nextPay === "已收" || nextPay === "已付") {
+          var ov = document.getElementById("pay-overlay");
+          if (ov) {
+            PAY_CTX = { recordId: recordId, nextPay: nextPay };
+            var ttl = document.getElementById("pay-modal-title");
+            var btn = document.getElementById("pay-confirm-btn");
+            var fin = document.getElementById("pay-file-input");
+            var err = document.getElementById("pay-modal-err");
+            if (ttl) ttl.textContent = nextPay === "已收" ? tt("確認已收款（可附 Supporting）", "Mark Received (Optional Supporting)") : tt("確認已付款（可附 Supporting）", "Mark Paid (Optional Supporting)");
+            if (btn) btn.textContent = nextPay === "已收" ? tt("確認已收款", "Confirm Received") : tt("確認已付款", "Confirm Paid");
+            if (fin) fin.value = "";
+            if (err) err.textContent = "";
+            ov.style.display = "flex";
+            return;
+          }
+        }
+        execTogglePay(recordId, nextPay);
       }
       function recalcCaseTotalsLocal(ref) {
         var cs = CASES.filter(function (x) { return x.ref === ref; })[0];
@@ -6251,6 +6289,46 @@
             fErr.textContent = tt("網絡錯誤，請稍後再試", "Network error");
           } finally {
             fConf.disabled = false;
+          }
+        });
+      })();
+    
+      (function () {
+        var ov = document.getElementById("pay-overlay");
+        var cBtn = document.getElementById("pay-confirm-btn");
+        var xBtn = document.getElementById("pay-cancel-btn");
+        var fin = document.getElementById("pay-file-input");
+        var err = document.getElementById("pay-modal-err");
+        if (!ov || !cBtn || !xBtn) return;
+        xBtn.addEventListener("click", function () { ov.style.display = "none"; PAY_CTX = null; });
+        cBtn.addEventListener("click", async function () {
+          if (!PAY_CTX) return;
+          var ctx = PAY_CTX;
+          err.textContent = "";
+          cBtn.disabled = true;
+          try {
+            if (fin && fin.files && fin.files[0]) {
+              cBtn.textContent = tt("正在上載 Supporting…", "Uploading supporting…");
+              var fd = new FormData();
+              fd.append("file", fin.files[0]);
+              var headers = {};
+              if (AUTH && AUTH.token) headers["Authorization"] = "Bearer " + AUTH.token;
+              var ur = await fetch(API_BASE + "/api/invoices/" + encodeURIComponent(ctx.recordId) + "/upload", { method: "POST", headers: headers, body: fd });
+              var ud = await ur.json().catch(function () { return {}; });
+              if (!ur.ok || !ud.ok) {
+                err.textContent = tt("上載 Supporting 失敗：", "Upload failed: ") + (ud.error || ur.status);
+                cBtn.disabled = false;
+                cBtn.textContent = ctx.nextPay === "已收" ? tt("確認已收款", "Confirm Received") : tt("確認已付款", "Confirm Paid");
+                return;
+              }
+            }
+            cBtn.textContent = tt("正在更新狀態…", "Updating status…");
+            var ok = await execTogglePay(ctx.recordId, ctx.nextPay);
+            if (ok) { ov.style.display = "none"; PAY_CTX = null; }
+          } catch (e) {
+            err.textContent = tt("網絡錯誤，請稍後再試", "Network error");
+          } finally {
+            cBtn.disabled = false;
           }
         });
       })();
