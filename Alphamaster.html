@@ -1151,6 +1151,7 @@
         ["標準收費項目（參考飛書收費標準）", "Standard Charge Item (Feishu Standard Rates)"],
         ["自訂項目（手動輸入）", "Custom Item (Manual Entry)"],
         ["收費名稱", "Charge Name"],
+        ["小計 (HKD)", "Subtotal (HKD)"],
         ["類別", "Category"],
         ["幣種", "Currency"],
         ["單價", "Unit Price"],
@@ -5091,7 +5092,23 @@
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "toggle-pay") { togglePay(t.getAttribute("data-invoice-id"), t.getAttribute("data-next-pay")); }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "qf-add-line") { var qfl = document.getElementById("qf-lines"); if (qfl) { var d1 = document.createElement("div"); d1.innerHTML = qfLineHtml({}); qfl.appendChild(d1.firstChild); } }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "qf-del-line") { var ln = t.closest(".qf-line"); if (ln) { ln.remove(); updQfTotal(); } }
-        else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "qf-add-rate") { var rsel = document.getElementById("qf-rate-sel"); var qfl2 = document.getElementById("qf-lines"); if (rsel && qfl2 && RATES[Number(rsel.value)]) { var rr = RATES[Number(rsel.value)]; var d2 = document.createElement("div"); d2.innerHTML = qfLineHtml({ name: rr.name, curr: rr.curr, price: rr.price, unit: rr.unit, qty: 1 }); qfl2.appendChild(d2.firstChild); updQfTotal(); } }
+        else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "qf-add-rate") {
+          var rsel = document.getElementById("qf-rate-sel");
+          var qfl2 = document.getElementById("qf-lines");
+          if (rsel && qfl2 && RATES[Number(rsel.value)]) {
+            var rr = RATES[Number(rsel.value)];
+            var d2 = document.createElement("div");
+            d2.innerHTML = qfLineHtml({ name: rr.name, curr: rr.curr, price: rr.price, unit: rr.unit, qty: 1 });
+            var newRow = d2.firstChild;
+            var emptyRow = null;
+            qfl2.querySelectorAll(".qf-line").forEach(function (el) {
+              if (!emptyRow && !(el.querySelector(".qf-l-name").value || "").trim() && !(el.querySelector(".qf-l-price").value || "").trim()) emptyRow = el;
+            });
+            if (emptyRow) qfl2.replaceChild(newRow, emptyRow);
+            else qfl2.appendChild(newRow);
+            updQfTotal();
+          }
+        }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "quote-upload-btn") { var qin = document.querySelector('.quote-file-input[data-qid="' + t.getAttribute("data-qid") + '"]'); if (qin) qin.click(); }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "quote-create-case") { createCaseFromQuotation(t.getAttribute("data-qid")); }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "cancel-clone") { state.newQuotePrefill = null; state.newCustomerId = ""; render(); }
