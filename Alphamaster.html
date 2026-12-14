@@ -3004,9 +3004,10 @@
         var custId = state.newCustomerId || "";
         var today = todayStr();
         var eligible = QUOTATIONS.filter(function (q) {
-          if (q.status !== "Awarded" || q.type !== "跟Job報價") return false;
-          if (q.caseIds && q.caseIds.length) return false;
-          if (q.cases && q.cases.length) return false;
+          if (q.status !== "Awarded") return false;
+          var isLongTerm = q.type === "長期報價";
+          if (!isLongTerm && q.type !== "跟Job報價") return false;
+          if (!isLongTerm && ((q.caseIds && q.caseIds.length) || (q.cases && q.cases.length))) return false;
           if (custId && q.customerId !== custId) return false;
           if (q.validUntil && q.validUntil < today) return false;
           return true;
