@@ -1594,11 +1594,15 @@
       }
       function payCellHtml(i) {
         var p = payInfo(i);
-        var h = '<span class="badge ' + p.cls + '">' + esc(p.label) + "</span>";
+        var h = '<div style="display:flex;flex-direction:column;gap:5px;align-items:flex-start">';
+        h += '<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap"><span class="badge ' + p.cls + '">' + esc(p.label) + "</span>";
         if (state.dataMode === "live" && p.next && i.recordId) {
-          h += ' <button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:12px" data-action="toggle-pay" data-invoice-id="' + esc(i.recordId) + '" data-next-pay="' + esc(p.next) + '">' + esc(p.nextLabel) + "</button>";
-          h += ' <button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:12px" data-action="upload-supporting" data-invoice-id="' + esc(i.recordId) + '" data-invoice-no="' + esc(i.no || "") + '" title="上載付款證明">📎 Supporting</button>';
+          h += '<button type="button" data-action="toggle-pay" data-invoice-id="' + esc(i.recordId) + '" data-next-pay="' + esc(p.next) + '" style="padding:3px 9px;min-height:26px;font-size:12px;font-weight:600;border-radius:6px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer;white-space:nowrap">' + esc(p.nextLabel) + "</button></div>";
+          h += '<button type="button" data-action="upload-supporting" data-invoice-id="' + esc(i.recordId) + '" data-invoice-no="' + esc(i.no || "") + '" title="上載付款證明" style="padding:2px 9px;min-height:24px;font-size:11.5px;font-weight:600;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);color:var(--brand);cursor:pointer;white-space:nowrap">📎 Supporting</button>';
+        } else {
+          h += "</div>";
         }
+        h += "</div>";
         return h;
       }
       function casePayChip(c) {
