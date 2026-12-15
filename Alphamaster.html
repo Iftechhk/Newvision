@@ -6777,7 +6777,18 @@
               if (caseHits.length) {
                 out += "搵到 <strong>" + caseHits.length + "</strong> 宗相關個案（點編號直接開啟）：" + caseHits.slice(0, 5).map(function (c) {
                   var t = totals(c.ref);
-                  return '<div class="bot-card"><a href="#" data-open-case="' + esc(c.ref) + '"><strong>' + esc(c.ref) + '</strong></a> · ' + esc(c.status || "處理中") + '<br>' + esc(c.shipper || "—") + ' → ' + esc(c.consignee || "—") + '<br>航線：' + esc(c.pol || "—") + ' → ' + esc(c.pod || "—") + ' · 收費 HKD ' + fmt(t.rev) + '</div>';
+                  var relInvs = INVOICES.filter(function (iv) { return iv.case === c.ref; });
+                  var invHtml = relInvs.length
+                    ? "<br>🧾 發票：" + relInvs.map(function (iv) {
+                        var pdf = (iv.hasFile && iv.fileToken) ? ' · ' + viewFileBtn(iv.fileToken, iv.fileExtra) : '';
+                        return '<strong>' + esc(iv.no) + '</strong> (' + esc(iv.pay) + ' · ' + esc(iv.curr) + ' ' + fmt(iv.total) + ')' + pdf;
+                      }).join("；")
+                    : "<br><span class='muted'>🧾 尚未開票</span>";
+                  return '<div class="bot-card"><a href="#" data-open-case="' + esc(c.ref) + '"><strong>' + esc(c.ref) + '</strong></a> · ' + esc(c.status || "處理中") +
+                    (c.mawb ? ' · MAWB: <span class="mono">' + esc(c.mawb) + '</span>' : '') +
+                    (c.hawb ? ' · HAWB: <span class="mono">' + esc(c.hawb) + '</span>' : '') +
+                    '<br>' + esc(c.shipper || "—") + ' → ' + esc(c.consignee || "—") +
+                    '<br>航線：' + esc(c.pol || "—") + ' → ' + esc(c.pod || "—") + ' · 收費 HKD ' + fmt(t.rev) + invHtml + '</div>';
                 }).join("");
               }
               if (quoteHits.length) {
