@@ -2380,7 +2380,10 @@
           '<td data-label="狀態">' + statusBadge(c) + casePayChip(c) + "</td>" +
           '<td data-label="Shipper / Consignee"><div>' + esc(c.shipper || "—") + '</div><div class="muted small">→ ' + esc(c.consignee || "—") + "</div></td>" +
           '<td data-label="航線"><span class="route">' + routeOf(c) + "</span></td>" +
-          '<td data-label="ETD">' + fmtDate(c.etd) + "</td>" + money + "</tr>";
+          '<td data-label="ETD">' + fmtDate(c.etd) + "</td>" + money +
+          ((AUTH && AUTH.user && AUTH.user.role === "管理員" && state.dataMode === "live" && c.recordId)
+            ? '<td data-label="操作" style="white-space:nowrap"><button type="button" data-del-case="' + esc(c.recordId) + '" data-del-ref="' + esc(c.ref) + '" style="padding:3px 9px;min-height:26px;font-size:12px;font-weight:600;border-radius:6px;border:1px solid rgba(220,38,38,.35);background:rgba(220,38,38,.08);color:#dc2626;cursor:pointer">刪除</button></td>'
+            : "") + "</tr>";
       }
       function caseTable(list, showMoney, sortable) {
         var th = function (key, label, right) {
@@ -2390,7 +2393,8 @@
           return "<th" + (right ? " style='text-align:right'" : "") + "><button type='button' class='sort-th' data-sort-key='" + key + "'>" + label + arrow + "</button></th>";
         };
         var head = "<tr>" + th("created", "建立日期") + th("ref", "Reference No.") + th("type", "業務") + th("status", "狀態") + th("shipper", "Shipper / Consignee") + th("route", "航線") + th("etd", "ETD") +
-          (showMoney ? th("rev", "向客收費 (HKD)", true) + th("cost", "供應商成本 (HKD)", true) + th("profit", "利潤 (HKD)", true) : "") + "</tr>";
+          (showMoney ? th("rev", "向客收費 (HKD)", true) + th("cost", "供應商成本 (HKD)", true) + th("profit", "利潤 (HKD)", true) : "") +
+          ((AUTH && AUTH.user && AUTH.user.role === "管理員" && state.dataMode === "live") ? "<th>操作</th>" : "") + "</tr>";
         var rows = list.map(function (c) { return caseRow(c, showMoney); }).join("");
         return '<div class="table-wrap"><table class="data"><thead>' + head + "</thead><tbody>" +
           (rows || '<tr><td colspan="10"><div class="empty-state">沒有符合條件的個案。</div></td></tr>') + "</tbody></table></div>";
@@ -6559,6 +6563,41 @@
         var formEl = document.getElementById("quote-form");
         if (formEl && formEl.scrollIntoView) formEl.scrollIntoView({ behavior: "smooth", block: "start" });
       });
+    
+      document.addEventListener("click", function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest("[data-del-case]") : null;
+        if (!btn) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        var rid = btn.getAttribute("data-del-case");
+        var ref = btn.getAttribute("data-del-ref") || "";
+        if (!rid) return;
+        if (!window.confirm(tt("確定要永久刪除個案 " + ref + " 及其全部收費明細？此操作無法復原。", "Permanently delete case " + ref + " and all its charges? This cannot be undone."))) return;
+        var prevCases = CASES.slice();
+        var prevCharges = CHARGES.slice();
+        CASES = CASES.filter(function (x) { return x.recordId !== rid; });
+        CHARGES = CHARGES.filter(function (x) { return x.case !== ref; });
+        rebuildTotals();
+        render();
+        apiFetch("/api/cases/" + encodeURIComponent(rid), { method: "DELETE" }).then(function (r) {
+          if (!r.body || !r.body.ok) {
+            CASES = prevCases;
+            CHARGES = prevCharges;
+            rebuildTotals();
+            render();
+            alert(tt("刪除個案失敗：", "Delete case failed: ") + apiErrorText(r, "error"));
+            return;
+          }
+          logAudit("刪除個案", ref, rid);
+          refreshLive();
+        }).catch(function () {
+          CASES = prevCases;
+          CHARGES = prevCharges;
+          rebuildTotals();
+          render();
+          alert(tt("刪除個案失敗：網絡錯誤", "Delete case failed: network error"));
+        });
+      }, true);
     </script>
   </body>
 </html>
