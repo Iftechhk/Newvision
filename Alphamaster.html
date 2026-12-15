@@ -1169,6 +1169,7 @@
         ["標準收費項目（參考飛書收費標準）", "Standard Charge Item (Feishu Standard Rates)"],
         ["自訂項目（手動輸入）", "Custom Item (Manual Entry)"],
         ["收費名稱", "Charge Name"],
+        ["報價記錄", "Quotation"],
         ["空運・進出口個案", "Air · Export / Import"],
         ["海運・進出口個案", "Sea · Export / Import"],
         ["小計 (HKD)", "Subtotal (HKD)"],
@@ -3336,6 +3337,7 @@
           var fileCell = q.hasFile ? viewFileBtn(q.fileToken, q.fileExtra) : '<button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:12px" data-action="quote-upload-btn" data-qid="' + esc(q.recordId) + '">上載檔案</button><input type="file" class="quote-file-input" data-qid="' + esc(q.recordId) + '" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" style="display:none">';
           var caseCell = q.cases && q.cases.length ? q.cases.map(function (r) { return "<a class='ref-link mono' href='#' data-open-case='" + esc(r) + "'>" + esc(r) + "</a>"; }).join("<br>") : '<span class="muted">—</span>';
           var actCell = ((q.status === "Awarded" && q.type !== "長期報價" && !(q.cases && q.cases.length)) ? '<button type="button" class="btn" style="padding:2px 10px;font-size:12px" data-action="quote-create-case" data-qid="' + esc(q.recordId) + '">一鍵開案</button> ' : "") +
+            '<button type="button" class="preview-link" style="font-size:12px;margin-right:6px" data-action="quote-edit" data-qid="' + esc(q.recordId) + '">編輯</button>' +
             '<button type="button" class="preview-link" style="font-size:12px" data-email-quote="' + esc(q.recordId) + '">電郵</button>';
           return "<tr id=\"qrow-" + esc(q.no) + "\"><td data-label='Quotation No.'><span class='mono'><strong>" + esc(q.no) + "</strong></span>" + (q.creator ? "<div class='muted small'>建立者：" + esc(q.creator) + "</div>" : "") + "</td>" +
             "<td data-label='客戶'>" + esc(q.customer || "—") + "</td>" +
@@ -3384,7 +3386,7 @@
           '<span class="small muted">預計總額：HKD <strong id="qf-total">0.00</strong></span></div>' +
           '<div class="field" style="margin-top:12px"><label for="qf-remark">備註</label><input id="qf-remark" type="text"></div>' +
           '<div id="quote-result" style="margin-top:10px"></div>' +
-          '<button type="submit" class="btn" style="margin-top:10px">建立報價</button>' +
+          '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button type="submit" class="btn" id="qf-submit-btn">建立報價</button><button type="button" class="btn ghost" id="qf-cancel-edit" style="display:none">取消編輯</button><span id="qf-edit-banner" class="small" style="color:var(--brand);font-weight:600"></span></div>' +
           "</form>" +
           '<h2 class="section-title" style="margin-top:22px">報價記錄</h2>' +
           '<div class="toolbar">' + segHtml("qstatus", ["全部", "草稿", "已發送", "Awarded", "Rejected"], state.quoteStatus) + segHtml("qtype", ["全部", "跟Job報價", "長期報價"], state.quoteType) +
@@ -4826,15 +4828,24 @@
             state.quoteBusy = true;
             var btn = qform.querySelector('button[type="submit"]');
             if (btn) { btn.disabled = true; btn.textContent = trText("正在建立報價並寫入飛書…"); }
-            apiJson("/api/quotations", "POST", payload).then(function (r) {
+            var isEdit = !!(typeof EDIT_QUOTE_ID === "string" && EDIT_QUOTE_ID);
+            var url = isEdit ? ("/api/quotations/" + encodeURIComponent(EDIT_QUOTE_ID)) : "/api/quotations";
+            var method = isEdit ? "PATCH" : "POST";
+            apiJson(url, method, payload).then(function (r) {
               state.quoteBusy = false;
               if ((r.status === 200 || r.status === 201) && r.body && r.body.ok) {
-                state.quoteNotice = "報價單已建立：" + (r.body.no || "") + "；報價 PDF 生成緊，生成後會自動顯示，唔使手動重新整理。";
-                state.quoteStatus = "全部"; state.quoteType = "全部"; state.quoteCustomer = "全部"; state.quoteQuery = "";
-                var newNo = r.body.no || "";
-                var newId = r.body.recordId || "";
-                refreshLive(function () { if (newNo) scrollToQuoteRow(newNo); });
-                if (newId && newNo) startQuoteDocWatch(newId, newNo);
+                if (isEdit) {
+                  EDIT_QUOTE_ID = "";
+                  state.quoteNotice = "✓ 報價單修改已儲存並寫入飛書。";
+                  refreshLive();
+                } else {
+                  state.quoteNotice = "報價單已建立：" + (r.body.no || "") + "；報價 PDF 生成緊，生成後會自動顯示，唔使手動重新整理。";
+                  state.quoteStatus = "全部"; state.quoteType = "全部"; state.quoteCustomer = "全部"; state.quoteQuery = "";
+                  var newNo = r.body.no || "";
+                  var newId = r.body.recordId || "";
+                  refreshLive(function () { if (newNo) scrollToQuoteRow(newNo); });
+                  if (newId && newNo) startQuoteDocWatch(newId, newNo);
+                }
               } else {
                 if (btn) { btn.disabled = false; btn.textContent = trText("建立報價"); }
                 if (result) result.innerHTML = trText('<div class="alert-box"><span>建立失敗，未有寫入飛書：' + esc(apiErrorText(r, "未知錯誤")) + "</span></div>");
@@ -6501,6 +6512,47 @@
           MENU_TARGET = ev.target.value || "__default__";
           render();
         }
+      });
+    
+      var EDIT_QUOTE_ID = "";
+      document.addEventListener("click", function (ev) {
+        var cBtn = ev.target && ev.target.closest ? ev.target.closest("#qf-cancel-edit") : null;
+        if (cBtn) {
+          EDIT_QUOTE_ID = "";
+          render();
+          return;
+        }
+        var eBtn = ev.target && ev.target.closest ? ev.target.closest('[data-action="quote-edit"]') : null;
+        if (!eBtn) return;
+        var qid = eBtn.getAttribute("data-qid");
+        var q = QUOTATIONS.filter(function (x) { return x.recordId === qid; })[0];
+        if (!q) return;
+        EDIT_QUOTE_ID = q.recordId;
+        var sv = function (id, val) { var el = document.getElementById(id); if (el && val != null) el.value = val; };
+        sv("qf-customer", q.customerId || "");
+        sv("qf-type", q.type || "跟Job報價");
+        sv("qf-biz", q.bizType || "空運");
+        sv("qf-dir", q.dir || "出口");
+        sv("qf-pol", q.pol || "");
+        sv("qf-pod", q.pod || "");
+        sv("qf-date", q.date || "");
+        sv("qf-valid", q.validUntil || "");
+        sv("qf-remark", q.remark || "");
+        var linesBox = document.getElementById("qf-lines");
+        if (linesBox) {
+          linesBox.innerHTML = "";
+          var arr = (Array.isArray(q.charges) && q.charges.length) ? q.charges : [{}];
+          arr.forEach(function (l) { var d = document.createElement("div"); d.innerHTML = qfLineHtml(l); linesBox.appendChild(d.firstChild); });
+          updQfTotal();
+        }
+        var sBtn = document.getElementById("qf-submit-btn");
+        if (sBtn) sBtn.textContent = tt("儲存報價修改", "Save Quotation");
+        var xBtn = document.getElementById("qf-cancel-edit");
+        if (xBtn) xBtn.style.display = "";
+        var bnr = document.getElementById("qf-edit-banner");
+        if (bnr) bnr.textContent = tt("正在編輯報價：" + q.no, "Editing Quotation: " + q.no);
+        var formEl = document.getElementById("quote-form");
+        if (formEl && formEl.scrollIntoView) formEl.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     </script>
   </body>
