@@ -6666,7 +6666,7 @@
       }, true);
     
       /* ---------- ALPHA MASTER 智能助手 Bot (操作教學 + 即時查 Case) ---------- */
-      (function () {
+      function initAmBot() {
         var fab = document.getElementById("am-bot-fab");
         var panel = document.getElementById("am-bot-panel");
         var closeBtn = document.getElementById("am-bot-close");
@@ -6793,7 +6793,9 @@
           var link = ev.target && ev.target.closest ? ev.target.closest("[data-open-case],[data-nav-go]") : null;
           if (link && window.innerWidth <= 900) panel.style.display = "none";
         });
-      })();
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAmBot);
+      else initAmBot();
     </script>
     <!-- ALPHA MASTER 系統助手 Bot -->
     <button type="button" id="am-bot-fab" title="ALPHA MASTER 系統助手 / Assistant">💬</button>
