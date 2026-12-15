@@ -5936,14 +5936,23 @@
         var h = "<div class='page-head'><div><h1>" + esc(tt("使用者管理與用戶清單", "User Management & Directory")) + "</h1><div class='sub'>" + esc(tt("管理系統登入帳戶、綁定電郵登入、重設密碼及查看操作紀錄", "Manage login accounts, Email sign-in addresses, password resets & audit logs")) + "</div></div>" +
           "<button type='button' class='btn ghost small' id='users-export-csv'>" + esc(tt("匯出用戶清單 CSV", "Export Users CSV")) + "</button></div>";
         var menuKeys = ["dashboard", "cases", "quotations", "newcase", "intake", "invoices", "statements", "suppliercheck", "docs", "docsettings", "charges", "customers", "suppliers", "manual"];
+        var curTarget = MENU_TARGET || "__default__";
+        var curHidden = (curTarget !== "__default__" && MENU_PER_USER[curTarget.toLowerCase()]) ? MENU_PER_USER[curTarget.toLowerCase()] : MENU_DEFAULT_HIDDEN;
+        var userOpts = '<option value="__default__"' + (curTarget === "__default__" ? " selected" : "") + '>' + esc(tt("所有一般用戶（預設）", "All Standard Users (Default)")) + '</option>';
+        (USERS_CACHE || []).forEach(function (u) {
+          if (u.role === "管理員") return;
+          var hasCustom = !!MENU_PER_USER[(u.username || "").toLowerCase()];
+          userOpts += '<option value="' + esc(u.username) + '"' + (curTarget.toLowerCase() === (u.username || "").toLowerCase() ? " selected" : "") + '>' + esc((u.displayName || u.username) + " (" + u.username + ")" + (hasCustom ? " ★" : "")) + '</option>';
+        });
         var menuChecks = menuKeys.map(function (k) {
           var lbl = NAV_LABELS[k] ? (state.lang === "en" ? NAV_LABELS[k][1] : NAV_LABELS[k][0]) : k;
-          var checked = MENU_HIDDEN.indexOf(k) === -1 ? " checked" : "";
+          var checked = curHidden.indexOf(k) === -1 ? " checked" : "";
           return '<label style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);cursor:pointer;font-size:13.5px">' +
             '<input type="checkbox" data-menu-toggle="' + k + '"' + checked + ' style="width:16px;height:16px;min-height:16px;cursor:pointer"><span>' + esc(lbl) + '</span></label>';
         }).join("");
-        h += "<div class='card' style='margin-bottom:14px'><div style='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px'><div><h3 style='margin:0'>" + esc(tt("左側功能選單權限（一般用戶可見項目）", "Sidebar Menu Visibility (Non-Admin Users)")) + "</h3><div class='small muted'>" + esc(tt("勾選代表一般用戶看得到；取消勾選即隱藏（管理員永遠看到全部功能）。", "Checked items are visible to standard users; unchecked items are hidden (Admins always see all items).")) + "</div></div>" +
-          "<button type='button' class='btn primary small' id='save-menu-config-btn'>" + esc(tt("儲存選單設定", "Save Menu Settings")) + "</button></div>" +
+        h += "<div class='card' style='margin-bottom:14px'><div style='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px'><div><h3 style='margin:0'>" + esc(tt("左側功能選單權限（可按個別用戶設定）", "Sidebar Menu Visibility (Per-User Control)")) + "</h3><div class='small muted'>" + esc(tt("先揀選對象（預設或指定同事），再勾選可見功能並儲存；帶 ★ 代表已有獨立設定。", "Select a user (or Default), check visible modules, and save. ★ means custom per-user setting.")) + "</div></div>" +
+          "<div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap'><select id='menu-target-sel' class='search-input' style='min-width:190px'>" + userOpts + "</select>" +
+          "<button type='button' class='btn primary small' id='save-menu-config-btn'>" + esc(tt("儲存選單設定", "Save Menu Settings")) + "</button></div></div>" +
           "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px'>" + menuChecks + "</div>" +
           "<div id='menu-config-status' class='small' style='margin-top:8px;min-height:18px'></div></div>";
         h += "<div class='card'><h3>" + esc(tt("新增使用者", "Add User")) + "</h3>" +
@@ -6407,6 +6416,9 @@
       });
     
       var MENU_HIDDEN = [];
+      var MENU_DEFAULT_HIDDEN = [];
+      var MENU_PER_USER = {};
+      var MENU_TARGET = "__default__";
       function applyMenuVisibility() {
         var isAdmin = !!(AUTH && AUTH.user && AUTH.user.role === "管理員");
         document.querySelectorAll(".nav-btn[data-nav]").forEach(function (btn) {
@@ -6421,6 +6433,8 @@
         apiFetch("/api/menu-config").then(function (r) {
           if (r && r.body && r.body.ok && Array.isArray(r.body.hidden)) {
             MENU_HIDDEN = r.body.hidden;
+            MENU_DEFAULT_HIDDEN = Array.isArray(r.body.defaultHidden) ? r.body.defaultHidden : r.body.hidden;
+            MENU_PER_USER = (r.body.perUser && typeof r.body.perUser === "object") ? r.body.perUser : {};
             applyMenuVisibility();
             if (state.view === "users") render();
           }
@@ -6436,12 +6450,15 @@
         btn.disabled = true;
         var st = document.getElementById("menu-config-status");
         if (st) { st.style.color = "var(--ink-2)"; st.textContent = tt("正在儲存…", "Saving…"); }
-        apiJson("/api/menu-config", "POST", { hidden: hidden }).then(function (r) {
+        var selEl = document.getElementById("menu-target-sel");
+        var target = selEl ? selEl.value : "__default__";
+        apiJson("/api/menu-config", "POST", { target: target, hidden: hidden }).then(function (r) {
           btn.disabled = false;
           if (r && r.body && r.body.ok) {
-            MENU_HIDDEN = r.body.hidden || hidden;
+            MENU_DEFAULT_HIDDEN = Array.isArray(r.body.defaultHidden) ? r.body.defaultHidden : MENU_DEFAULT_HIDDEN;
+            MENU_PER_USER = (r.body.perUser && typeof r.body.perUser === "object") ? r.body.perUser : MENU_PER_USER;
             applyMenuVisibility();
-            if (st) { st.style.color = "#10b981"; st.textContent = tt("✓ 已儲存！一般用戶刷新後即時生效。", "✓ Saved! Non-admin users will see the updated menu immediately on refresh."); }
+            if (st) { st.style.color = "#10b981"; st.textContent = tt("✓ 已儲存（" + (target === "__default__" ? "預設" : target) + "）！對方刷新後即時生效。", "✓ Saved for " + (target === "__default__" ? "Default" : target) + "! Effective on refresh."); }
           } else {
             if (st) { st.style.color = "#dc2626"; st.textContent = tt("儲存失敗：", "Save failed: ") + apiErrorText(r, "error"); }
           }
@@ -6451,6 +6468,13 @@
         });
       });
       setTimeout(function () { loadMenuConfig(); }, 800);
+    
+      document.addEventListener("change", function (ev) {
+        if (ev.target && ev.target.id === "menu-target-sel") {
+          MENU_TARGET = ev.target.value || "__default__";
+          render();
+        }
+      });
     </script>
   </body>
 </html>
