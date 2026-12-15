@@ -4558,6 +4558,31 @@
                 DOCGEN = deriveDocGen();
                 state.editCaseRef = "";
                 state.detailRef = updated.ref;
+                var syncKg = (typeof body.chargeable === "number" && body.chargeable > 0)
+                  ? body.chargeable
+                  : ((typeof body.gross === "number" && body.gross > 0) ? body.gross : 0);
+                if (syncKg > 0 && !isCaseLocked(updated)) {
+                  var kgRows = CHARGES.filter(function (ch) {
+                    var u = String(ch.unit || "").trim().toUpperCase();
+                    return ch.case === updated.ref && (u === "KG" || u === "KGS") && Number(ch.qty) !== syncKg;
+                  });
+                  if (kgRows.length) {
+                    kgRows.forEach(function (ch) {
+                      ch.qty = syncKg;
+                      var eff = (ch.rate && ch.rate > 0) ? ch.rate : (FX_HKD[ch.curr] || 1);
+                      ch.amount = Math.round((Number(ch.price) || 0) * syncKg * eff * 100) / 100;
+                    });
+                    recalcCaseTotalsLocal(updated.ref);
+                    state.chargeNotice = { ref: updated.ref, msg: "⚡ 已按重量自動將 " + kgRows.length + " 項 KG 收費數量更新為 " + syncKg + " KG（正同步寫入飛書…）" };
+                    Promise.all(kgRows.map(function (ch) {
+                      return apiJson("/api/charges/" + encodeURIComponent(ch.recordId), "PATCH", { qty: syncKg }).catch(function () { return null; });
+                    })).then(function () {
+                      state.chargeNotice = { ref: updated.ref, msg: "✓ 已按重量自動更新 " + kgRows.length + " 項 KG 收費為 " + syncKg + " KG 並同步寫入飛書。" };
+                      render();
+                      refreshLive();
+                    });
+                  }
+                }
                 render();
               }).catch(function (e) {
                 state.caseEditBusy = false;
