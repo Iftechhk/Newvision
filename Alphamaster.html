@@ -4560,9 +4560,9 @@
                 DOCGEN = deriveDocGen();
                 state.editCaseRef = "";
                 state.detailRef = updated.ref;
-                var syncKg = (typeof body.chargeable === "number" && body.chargeable > 0)
-                  ? body.chargeable
-                  : ((typeof body.gross === "number" && body.gross > 0) ? body.gross : 0);
+                var syncKg = (Number(body.chargeable) > 0)
+                  ? Number(body.chargeable)
+                  : ((Number(body.gross) > 0) ? Number(body.gross) : 0);
                 if (syncKg > 0 && !isCaseLocked(updated)) {
                   var kgRows = CHARGES.filter(function (ch) {
                     var u = String(ch.unit || "").trim().toUpperCase();
@@ -4979,7 +4979,12 @@
                   }
                 };
                 if ((qid && qpre) || (qpre && qpre.clonedFrom && (qpre.charges || []).length)) {
-                  var qcharges = (qpre.charges || []).filter(function (ch) { return ch && ch.name && ch.price != null && ch.qty > 0; });
+                  var ncSyncKg = Number(payload.chargeable) || Number(payload.gross) || Number(nc.chargeable) || Number(nc.gross) || 0;
+                  var qcharges = (qpre.charges || []).filter(function (ch) { return ch && ch.name && ch.price != null && ch.qty > 0; }).map(function (ch) {
+                    var u = String(ch.unit || "").trim().toUpperCase();
+                    if (ncSyncKg > 0 && (u === "KG" || u === "KGS")) return Object.assign({}, ch, { qty: ncSyncKg });
+                    return ch;
+                  });
                   var ci = 0, copied = 0, failed = 0;
                   var stepQ = function () {
                     if (ci >= qcharges.length) {
