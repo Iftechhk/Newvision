@@ -4989,27 +4989,34 @@
                     if (ncSyncKg > 0 && (u === "KG" || u === "KGS")) return Object.assign({}, ch, { qty: ncSyncKg });
                     return ch;
                   });
-                  var ci = 0, copied = 0, failed = 0;
-                  var stepQ = function () {
-                    if (ci >= qcharges.length) {
-                      if (!qid) { finishNewCase(copied, failed, false, 0); return; }
-                      apiJson("/api/quotations/" + encodeURIComponent(qid), "PATCH", { caseId: nc.recordId }).then(function (lr) {
+                  var copied = 0, failed = 0;
+                  var chargePromises = qcharges.map(function (ch) {
+                    return apiJson("/api/cases/" + encodeURIComponent(nc.recordId) + "/charges", "POST", {
+                      name: ch.name, cat: ch.cat || "向客收費", curr: ch.curr || "HKD",
+                      price: ch.price, unit: ch.unit || undefined, qty: ch.qty, rate: ch.rate || undefined
+                    }).then(function (cr) {
+                      if (cr.body && cr.body.ok) { copied++; if (cr.body.recordId) copiedCharges.push({ recordId: cr.body.recordId, ch: ch }); }
+                      else failed++;
+                    }).catch(function () { failed++; });
+                  });
+                  var linkPromise = qid
+                    ? apiJson("/api/quotations/" + encodeURIComponent(qid), "PATCH", { caseId: nc.recordId }).then(function (lr) {
                         var linked = !!(lr.body && lr.body.ok);
                         var attached = (lr.body && lr.body.quotationFileAttached) || 0;
                         if (linked) {
-                          QUOTATIONS.forEach(function (x) { if (x.recordId === qid) { x.caseIds = [nc.recordId]; x.cases = [nc.ref]; } });
+                          QUOTATIONS.forEach(function (x) {
+                            if (x.recordId === qid) {
+                              x.caseIds = (x.caseIds || []).concat([nc.recordId]);
+                              x.cases = (x.cases || []).concat([nc.ref]);
+                            }
+                          });
                         }
-                        finishNewCase(copied, failed, linked, attached);
-                      }).catch(function () { finishNewCase(copied, failed, false, 0); });
-                      return;
-                    }
-                    var ch = qcharges[ci++];
-                    apiJson("/api/cases/" + encodeURIComponent(nc.recordId) + "/charges", "POST", { name: ch.name, cat: ch.cat || "向客收費", curr: ch.curr || "HKD", price: ch.price, unit: ch.unit || undefined, qty: ch.qty, rate: ch.rate || undefined }).then(function (cr) {
-                      if (cr.body && cr.body.ok) { copied++; if (cr.body.recordId) copiedCharges.push({ recordId: cr.body.recordId, ch: ch }); } else failed++;
-                      stepQ();
-                    }).catch(function () { failed++; stepQ(); });
-                  };
-                  stepQ();
+                        return { linked: linked, attached: attached };
+                      }).catch(function () { return { linked: false, attached: 0 }; })
+                    : Promise.resolve({ linked: false, attached: 0 });
+                  Promise.all([Promise.all(chargePromises), linkPromise]).then(function (res) {
+                    finishNewCase(copied, failed, res[1].linked, res[1].attached);
+                  });
                 } else {
                   finishNewCase(0, 0, false, 0);
                 }
