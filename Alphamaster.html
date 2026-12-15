@@ -2831,7 +2831,7 @@
         if (billedStatus) {
           h += '<div class="' + (locked ? "alert-box" : "gen-notice") + '" style="margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
             '<span>' + (locked ? "🔒 此個案已開票／收款，收費明細已自動鎖定以防錯帳（一般同事不可修改或刪除）。" : "🔓 管理員已暫時解鎖此個案的收費明細，修改完成後請重新鎖定。") + '</span>' +
-            (isAdminUser() ? '<button type="button" class="btn ghost small" data-toggle-lock="' + esc(ref) + '">' + (locked ? "管理員解鎖收費" : "重新鎖定收費") + '</button>' : '') + '</div>';
+            ((typeof hasPerm === "function" && hasPerm("unlockCharges")) ? '<button type="button" class="btn ghost small" data-toggle-lock="' + esc(ref) + '">' + (locked ? "解鎖收費" : "重新鎖定收費") + '</button>' : '') + '</div>';
         }
         h += '<h2 class="section-title">收費明細 — 向客收費</h2>';
         h += revCharges.length ? chargeTable(revCharges, t.rev, "向客收費小計 (HKD)", canEditCharges) : '<div class="note-box">本案暫無向客收費記錄。</div>';
@@ -5334,7 +5334,7 @@
           }
         }
         else if (t.hasAttribute("data-toggle-lock")) {
-          if (!isAdminUser()) return;
+          if (!(typeof hasPerm === "function" && hasPerm("unlockCharges"))) return;
           var lref = t.getAttribute("data-toggle-lock");
           state.unlockedCases[lref] = !state.unlockedCases[lref];
           logAudit(state.unlockedCases[lref] ? "管理員解鎖收費" : "重新鎖定收費", lref, "");
