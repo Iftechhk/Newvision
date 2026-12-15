@@ -5996,7 +5996,7 @@
         ((USERS_CACHE && USERS_CACHE.rows) || []).forEach(function (u) {
           if (u.role === "管理員") return;
           var hasCustom = !!MENU_PER_USER[(u.username || "").toLowerCase()];
-          userOpts += '<option value="' + esc(u.username) + '"' + (curTarget.toLowerCase() === (u.username || "").toLowerCase() ? " selected" : "") + '>' + esc((u.displayName || u.username) + " (" + u.username + ")" + (hasCustom ? " ★" : "")) + '</option>';
+          userOpts += '<option value="' + esc(u.username) + '"' + (curTarget.toLowerCase() === (u.username || "").toLowerCase() ? " selected" : "") + '>' + esc((u.displayName || u.username) + " (" + u.username + ")" ) + '</option>';
         });
         var menuChecks = menuKeys.map(function (k) {
           var lbl = NAV_LABELS[k] ? (state.lang === "en" ? NAV_LABELS[k][1] : NAV_LABELS[k][0]) : k;
@@ -6004,7 +6004,7 @@
           return '<label style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);cursor:pointer;font-size:13.5px">' +
             '<input type="checkbox" data-menu-toggle="' + k + '"' + checked + ' style="width:16px;height:16px;min-height:16px;cursor:pointer"><span>' + esc(lbl) + '</span></label>';
         }).join("");
-        h += "<div class='card' style='margin-bottom:14px'><div style='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px'><div><h3 style='margin:0'>" + esc(tt("左側功能選單權限（可按個別用戶設定）", "Sidebar Menu Visibility (Per-User Control)")) + "</h3><div class='small muted'>" + esc(tt("先揀選對象（預設或指定同事），再勾選可見功能並儲存；帶 ★ 代表已有獨立設定。", "Select a user (or Default), check visible modules, and save. ★ means custom per-user setting.")) + "</div></div>" +
+        h += "<div class='card' style='margin-bottom:14px'><div style='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px'><div><h3 style='margin:0'>" + esc(tt("左側功能選單權限（可按個別用戶設定）", "Sidebar Menu Visibility (Per-User Control)")) + "</h3><div class='small muted'>" + esc(tt("先揀選對象（預設或指定同事），再勾選可見功能並儲存。", "Select a user (or Default), check visible modules, and save.")) + "</div></div>" +
           "<div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap'><select id='menu-target-sel' class='search-input' style='min-width:190px'>" + userOpts + "</select>" +
           "<button type='button' class='btn primary small' id='save-menu-config-btn'>" + esc(tt("儲存選單設定", "Save Menu Settings")) + "</button></div></div>" +
           "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px'>" + menuChecks + "</div>" +
