@@ -1867,7 +1867,7 @@
         set("em-body-label", tt("內文 (Message)", "Message"));
         set("em-send-btn", tt("系統直接寄出", "Send via Server"));
         var emSendBtn = document.getElementById("em-send-btn");
-        if (emSendBtn) emSendBtn.style.display = (AUTH && AUTH.user && AUTH.user.role === "管理員") ? "" : "none";
+        if (emSendBtn) emSendBtn.style.display = (typeof hasPerm === "function" && hasPerm("sendEmailServer")) ? "" : "none";
         set("em-mailto-btn", tt("用本機電郵軟件開啟", "Open Mail App"));
         set("em-attach-note", opts.pdfUrl ? tt("PDF 連結／附件：", "PDF Link / Attachment: ") + (opts.fileName || opts.ref || "Document.pdf") : tt("尚未附加 PDF（可先等待自動生成後再寄出）", "No PDF attached yet"));
         set("em-status", "");
@@ -2381,7 +2381,7 @@
           '<td data-label="Shipper / Consignee"><div>' + esc(c.shipper || "—") + '</div><div class="muted small">→ ' + esc(c.consignee || "—") + "</div></td>" +
           '<td data-label="航線"><span class="route">' + routeOf(c) + "</span></td>" +
           '<td data-label="ETD">' + fmtDate(c.etd) + "</td>" + money +
-          ((AUTH && AUTH.user && AUTH.user.role === "管理員" && state.dataMode === "live" && c.recordId)
+          ((typeof hasPerm === "function" && hasPerm("deleteCase") && state.dataMode === "live" && c.recordId)
             ? '<td data-label="操作" style="white-space:nowrap"><button type="button" data-del-case="' + esc(c.recordId) + '" data-del-ref="' + esc(c.ref) + '" style="padding:3px 9px;min-height:26px;font-size:12px;font-weight:600;border-radius:6px;border:1px solid rgba(220,38,38,.35);background:rgba(220,38,38,.08);color:#dc2626;cursor:pointer">刪除</button></td>'
             : "") + "</tr>";
       }
@@ -2394,7 +2394,7 @@
         };
         var head = "<tr>" + th("created", "建立日期") + th("ref", "Reference No.") + th("type", "業務") + th("status", "狀態") + th("shipper", "Shipper / Consignee") + th("route", "航線") + th("etd", "ETD") +
           (showMoney ? th("rev", "向客收費 (HKD)", true) + th("cost", "供應商成本 (HKD)", true) + th("profit", "利潤 (HKD)", true) : "") +
-          ((AUTH && AUTH.user && AUTH.user.role === "管理員" && state.dataMode === "live") ? "<th>操作</th>" : "") + "</tr>";
+          ((typeof hasPerm === "function" && hasPerm("deleteCase") && state.dataMode === "live") ? "<th>操作</th>" : "") + "</tr>";
         var rows = list.map(function (c) { return caseRow(c, showMoney); }).join("");
         return '<div class="table-wrap"><table class="data"><thead>' + head + "</thead><tbody>" +
           (rows || '<tr><td colspan="10"><div class="empty-state">沒有符合條件的個案。</div></td></tr>') + "</tbody></table></div>";
@@ -6001,6 +6001,20 @@
           "<div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap'><select id='menu-target-sel' class='search-input' style='min-width:190px'>" + userOpts + "</select>" +
           "<button type='button' class='btn primary small' id='save-menu-config-btn'>" + esc(tt("儲存選單設定", "Save Menu Settings")) + "</button></div></div>" +
           "<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px'>" + menuChecks + "</div>" +
+          (curTarget !== "__default__" ? (function () {
+            var up = (ALL_PERMS && ALL_PERMS[curTarget.toLowerCase()]) || {};
+            var pDefs = [
+              ["deleteCase", tt("刪除個案（Delete Case）", "Delete Case")],
+              ["sendEmailServer", tt("系統直寄電郵（Send via Server）", "Send Email via Server")],
+              ["unlockCharges", tt("解鎖已開票收費（Unlock Charges）", "Unlock Invoiced Charges")],
+            ];
+            return "<div style='margin-top:12px;padding-top:10px;border-top:1px solid var(--line)'><div style='font-weight:700;font-size:13px;margin-bottom:6px'>" + esc(tt("此用戶的進階操作權限", "Action Permissions for " + curTarget)) + "</div>" +
+              "<div style='display:flex;gap:10px;flex-wrap:wrap'>" +
+              pDefs.map(function (pd) {
+                return '<label style="display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);cursor:pointer;font-size:13px">' +
+                  '<input type="checkbox" data-perm-toggle="' + pd[0] + '"' + (up[pd[0]] ? " checked" : "") + ' style="width:16px;height:16px;min-height:16px;cursor:pointer"><span>' + esc(pd[1]) + '</span></label>';
+              }).join("") + "</div></div>";
+          })() : "<div class='small muted' style='margin-top:10px'>" + esc(tt("提示：於右上角下拉選單揀選個別同事，可額外設定其「刪除個案／系統直寄電郵／解鎖收費」權限。", "Tip: Select an individual colleague above to configure Delete Case, Send via Server, and Unlock Charges permissions.")) + "</div>") +
           "<div id='menu-config-status' class='small' style='margin-top:8px;min-height:18px'></div></div>";
         h += "<div class='card'><h3>" + esc(tt("新增使用者", "Add User")) + "</h3>" +
           "<div class='form-grid'>" +
@@ -6466,6 +6480,12 @@
       var MENU_DEFAULT_HIDDEN = [];
       var MENU_PER_USER = {};
       var MENU_TARGET = "__default__";
+      var MY_PERMS = {};
+      var ALL_PERMS = {};
+      function hasPerm(k) {
+        if (AUTH && AUTH.user && AUTH.user.role === "管理員") return true;
+        return !!(MY_PERMS && MY_PERMS[k] === true);
+      }
       function applyMenuVisibility() {
         var isAdmin = !!(AUTH && AUTH.user && AUTH.user.role === "管理員");
         document.querySelectorAll(".nav-btn[data-nav]").forEach(function (btn) {
@@ -6482,6 +6502,8 @@
             MENU_HIDDEN = r.body.hidden;
             MENU_DEFAULT_HIDDEN = Array.isArray(r.body.defaultHidden) ? r.body.defaultHidden : r.body.hidden;
             MENU_PER_USER = (r.body.perUser && typeof r.body.perUser === "object") ? r.body.perUser : {};
+            MY_PERMS = (r.body.myPerms && typeof r.body.myPerms === "object") ? r.body.myPerms : {};
+            ALL_PERMS = (r.body.perms && typeof r.body.perms === "object") ? r.body.perms : {};
             applyMenuVisibility();
             if (state.view === "users") render();
           }
@@ -6499,11 +6521,16 @@
         if (st) { st.style.color = "var(--ink-2)"; st.textContent = tt("正在儲存…", "Saving…"); }
         var selEl = document.getElementById("menu-target-sel");
         var target = selEl ? selEl.value : "__default__";
-        apiJson("/api/menu-config", "POST", { target: target, hidden: hidden }).then(function (r) {
+        var userPerms = {};
+        document.querySelectorAll("[data-perm-toggle]").forEach(function (cb) {
+          userPerms[cb.getAttribute("data-perm-toggle")] = !!cb.checked;
+        });
+        apiJson("/api/menu-config", "POST", { target: target, hidden: hidden, userPerms: userPerms }).then(function (r) {
           btn.disabled = false;
           if (r && r.body && r.body.ok) {
             MENU_DEFAULT_HIDDEN = Array.isArray(r.body.defaultHidden) ? r.body.defaultHidden : MENU_DEFAULT_HIDDEN;
             MENU_PER_USER = (r.body.perUser && typeof r.body.perUser === "object") ? r.body.perUser : MENU_PER_USER;
+            ALL_PERMS = (r.body.perms && typeof r.body.perms === "object") ? r.body.perms : ALL_PERMS;
             applyMenuVisibility();
             if (st) { st.style.color = "#10b981"; st.textContent = tt("✓ 已儲存（" + (target === "__default__" ? "預設" : target) + "）！對方刷新後即時生效。", "✓ Saved for " + (target === "__default__" ? "Default" : target) + "! Effective on refresh."); }
           } else {
