@@ -6741,30 +6741,56 @@
             return;
           }
 
-          // 2. Live Case / Quotation search
-          var caseHits = CASES.filter(function (c) {
-            var hay = (c.ref + " " + c.shipper + " " + c.consignee + " " + c.pol + " " + c.pod + " " + (c.mawb || "") + " " + (c.hawb || "") + " " + (c.status || "")).toLowerCase();
-            return hay.indexOf(ql) >= 0;
-          });
-          var quoteHits = QUOTATIONS.filter(function (x) {
-            var hay = (x.no + " " + x.customer + " " + x.pol + " " + x.pod).toLowerCase();
-            return hay.indexOf(ql) >= 0;
-          });
-          if (caseHits.length || quoteHits.length) {
-            var out = "";
-            if (caseHits.length) {
-              out += "搵到 <strong>" + caseHits.length + "</strong> 宗相關個案（點編號直接開啟）：" + caseHits.slice(0, 5).map(function (c) {
-                var t = totals(c.ref);
-                return '<div class="bot-card"><a href="#" data-open-case="' + esc(c.ref) + '"><strong>' + esc(c.ref) + '</strong></a> · ' + esc(c.status || "處理中") + '<br>' + esc(c.shipper || "—") + ' → ' + esc(c.consignee || "—") + '<br>航線：' + esc(c.pol || "—") + ' → ' + esc(c.pod || "—") + ' · 收費 HKD ' + fmt(t.rev) + '</div>';
-              }).join("");
+          // 2. Smart Live Search (strips prefixes like 查/搵/search/case and searches Cases, Quotations, Invoices, Customers)
+          var cleanQ = ql.replace(/^(查下|查詢|搜尋|找一下|搵下|睇下|查|搵|找|睇|search|find|show|get|check)\s*/g, "")
+            .replace(/(case|cases|quotation|invoice|customer|info|detail|details)/g, "")
+            .replace(/(個案|報價單|報價|發票|客戶|資料|詳情|嘅|的|\?|？)/g, " ")
+            .replace(/\s+/g, " ").trim();
+          var searchKey = cleanQ || ql;
+          var isHowTo = /^(點|如何|怎樣|怎麼|how|when|幾時|點解|why)/.test(ql);
+          if (!isHowTo && searchKey.length >= 2) {
+            var caseHits = CASES.filter(function (c) {
+              var hay = (c.ref + " " + c.shipper + " " + c.consignee + " " + c.pol + " " + c.pod + " " + (c.mawb || "") + " " + (c.hawb || "") + " " + (c.status || "") + " " + (c.type || "")).toLowerCase();
+              return hay.indexOf(searchKey) >= 0;
+            });
+            var quoteHits = QUOTATIONS.filter(function (x) {
+              var hay = (x.no + " " + x.customer + " " + x.pol + " " + x.pod + " " + x.status).toLowerCase();
+              return hay.indexOf(searchKey) >= 0;
+            });
+            var invHits = INVOICES.filter(function (x) {
+              var hay = (x.no + " " + x.case + " " + x.cat + " " + x.pay).toLowerCase();
+              return hay.indexOf(searchKey) >= 0;
+            });
+            var custHits = CUSTOMERS.filter(function (x) {
+              var hay = (x.name + " " + (x.contact || "") + " " + (x.email || "") + " " + (x.phone || "")).toLowerCase();
+              return hay.indexOf(searchKey) >= 0;
+            });
+            if (caseHits.length || quoteHits.length || invHits.length || custHits.length) {
+              var out = "";
+              if (caseHits.length) {
+                out += "搵到 <strong>" + caseHits.length + "</strong> 宗相關個案（點編號直接開啟）：" + caseHits.slice(0, 5).map(function (c) {
+                  var t = totals(c.ref);
+                  return '<div class="bot-card"><a href="#" data-open-case="' + esc(c.ref) + '"><strong>' + esc(c.ref) + '</strong></a> · ' + esc(c.status || "處理中") + '<br>' + esc(c.shipper || "—") + ' → ' + esc(c.consignee || "—") + '<br>航線：' + esc(c.pol || "—") + ' → ' + esc(c.pod || "—") + ' · 收費 HKD ' + fmt(t.rev) + '</div>';
+                }).join("");
+              }
+              if (quoteHits.length) {
+                out += (out ? "<div style='margin-top:8px'>" : "<div>") + "搵到 <strong>" + quoteHits.length + "</strong> 張相關報價：" + quoteHits.slice(0, 3).map(function (x) {
+                  return '<div class="bot-card"><strong>' + esc(x.no) + '</strong> (' + esc(x.status) + ') · ' + esc(x.customer) + ' · HKD ' + fmt(x.total) + '</div>';
+                }).join("") + "</div>";
+              }
+              if (invHits.length && !caseHits.length) {
+                out += (out ? "<div style='margin-top:8px'>" : "<div>") + "搵到 <strong>" + invHits.length + "</strong> 張相關發票：" + invHits.slice(0, 3).map(function (x) {
+                  return '<div class="bot-card"><a href="#" data-open-case="' + esc(x.case) + '"><strong>' + esc(x.no) + '</strong></a> · ' + esc(x.pay) + ' · ' + esc(x.curr) + ' ' + fmt(x.total) + '</div>';
+                }).join("") + "</div>";
+              }
+              if (custHits.length) {
+                out += (out ? "<div style='margin-top:8px'>" : "<div>") + "搵到 <strong>" + custHits.length + "</strong> 位相關客戶：" + custHits.slice(0, 3).map(function (x) {
+                  return '<div class="bot-card"><strong>' + esc(x.name) + '</strong>' + (x.contact ? '<br>聯絡人：' + esc(x.contact) : '') + (x.email ? '<br>Email：' + esc(x.email) : '') + '</div>';
+                }).join("") + "</div>";
+              }
+              addMsg("bot", out);
+              return;
             }
-            if (quoteHits.length) {
-              out += (out ? "<div style='margin-top:8px'>" : "<div>") + "搵到 <strong>" + quoteHits.length + "</strong> 張相關報價：" + quoteHits.slice(0, 3).map(function (x) {
-                return '<div class="bot-card"><strong>' + esc(x.no) + '</strong> (' + esc(x.status) + ') · ' + esc(x.customer) + ' · HKD ' + fmt(x.total) + '</div>';
-              }).join("") + "</div>";
-            }
-            addMsg("bot", out);
-            return;
           }
 
           // 3. FAQ / How-to match
