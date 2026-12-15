@@ -5939,7 +5939,7 @@
         var curTarget = MENU_TARGET || "__default__";
         var curHidden = (curTarget !== "__default__" && MENU_PER_USER[curTarget.toLowerCase()]) ? MENU_PER_USER[curTarget.toLowerCase()] : MENU_DEFAULT_HIDDEN;
         var userOpts = '<option value="__default__"' + (curTarget === "__default__" ? " selected" : "") + '>' + esc(tt("所有一般用戶（預設）", "All Standard Users (Default)")) + '</option>';
-        (USERS_CACHE || []).forEach(function (u) {
+        ((USERS_CACHE && USERS_CACHE.rows) || []).forEach(function (u) {
           if (u.role === "管理員") return;
           var hasCustom = !!MENU_PER_USER[(u.username || "").toLowerCase()];
           userOpts += '<option value="' + esc(u.username) + '"' + (curTarget.toLowerCase() === (u.username || "").toLowerCase() ? " selected" : "") + '>' + esc((u.displayName || u.username) + " (" + u.username + ")" + (hasCustom ? " ★" : "")) + '</option>';
