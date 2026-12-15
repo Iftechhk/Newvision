@@ -1169,6 +1169,8 @@
         ["標準收費項目（參考飛書收費標準）", "Standard Charge Item (Feishu Standard Rates)"],
         ["自訂項目（手動輸入）", "Custom Item (Manual Entry)"],
         ["收費名稱", "Charge Name"],
+        ["空運・進出口個案", "Air · Export / Import"],
+        ["海運・進出口個案", "Sea · Export / Import"],
         ["小計 (HKD)", "Subtotal (HKD)"],
         ["類別", "Category"],
         ["幣種", "Currency"],
@@ -3422,9 +3424,9 @@
         var rows = [
           ["客人發票", "全部個案", "開票", true, ""],
           ["報價單", "全部個案", "報價", true, ""],
-          ["空運提單 HAWB", "空運・出口個案", "生成提單", true, ""],
-          ["海運提單 HBL", "海運・出口個案", "生成提單", true, ""],
-          ["空運主提單 MAWB", "空運・出口個案", "生成提單", true, ""]
+          ["空運提單 HAWB", "空運・進出口個案", "生成提單", true, ""],
+          ["海運提單 HBL", "海運・進出口個案", "生成提單", true, ""],
+          ["空運主提單 MAWB", "空運・進出口個案", "生成提單", true, ""]
         ].map(function (r) {
           return "<tr><td data-label='文件'><strong>" + esc(r[0]) + "</strong></td>" +
             "<td data-label='適用個案'>" + esc(r[1]) + "</td>" +
@@ -5875,9 +5877,9 @@
           '<li>' + t("「文件生成設定」列出飛書全部 8 個自動生成規則（約 30–60 秒內自動寫入附件；如未見檔案可於飛書 Automation Center 右上角 Activity Log 查閱）：", "Doc Generation Settings lists all 8 Feishu auto-generation rules (PDFs attach in ~30-60s; check Feishu Automation Center → Activity Log if delayed):") + '</li>' +
           '</ul>' +
           '<div class="table-wrap" style="margin-top:10px"><table class="data"><thead><tr><th>#</th><th>' + t("自動化名稱", "Automation") + '</th><th>' + t("幾時會觸發？", "Trigger Condition") + '</th><th>' + t("自動生成文件／動作", "Output / Action") + '</th><th>' + t("需時", "ETA") + '</th></tr></thead><tbody>' +
-          '<tr><td>1</td><td><strong>HAWB FORMAT</strong></td><td>' + t("個案：空運＋出口＋狀態轉「生成提單」", "Case: Air + Export + Generating B/L") + '</td><td>HAWB PDF</td><td>30-60s</td></tr>' +
-          '<tr><td>2</td><td><strong>MAWB FORMAT</strong></td><td>' + t("個案：空運＋出口＋狀態轉「生成提單」", "Case: Air + Export + Generating B/L") + '</td><td>MAWB PDF</td><td>30-60s</td></tr>' +
-          '<tr><td>3</td><td><strong>HBL FORMAT</strong></td><td>' + t("個案：海運＋出口＋狀態轉「生成提單」", "Case: Sea + Export + Generating B/L") + '</td><td>HBL PDF</td><td>30-60s</td></tr>' +
+          '<tr><td>1</td><td><strong>HAWB FORMAT</strong></td><td>' + t("個案：空運（出口／進口）＋狀態轉「生成提單」", "Case: Air (Export/Import) + Generating B/L") + '</td><td>HAWB PDF</td><td>30-60s</td></tr>' +
+          '<tr><td>2</td><td><strong>MAWB FORMAT</strong></td><td>' + t("個案：空運（出口／進口）＋狀態轉「生成提單」", "Case: Air (Export/Import) + Generating B/L") + '</td><td>MAWB PDF</td><td>30-60s</td></tr>' +
+          '<tr><td>3</td><td><strong>HBL FORMAT</strong></td><td>' + t("個案：海運（出口／進口）＋狀態轉「生成提單」", "Case: Sea (Export/Import) + Generating B/L") + '</td><td>HBL PDF</td><td>30-60s</td></tr>' +
           '<tr><td>4</td><td><strong>Invoice Automation</strong></td><td>' + t("個案：狀態轉「開票」", "Case: Status → Invoiced") + '</td><td>' + t("客人發票 PDF（1 分鐘內自動登記發票表）", "Customer Invoice PDF (auto-logged <1m)") + '</td><td>30-60s</td></tr>' +
           '<tr><td>5</td><td><strong>Quotation Automation</strong></td><td>' + t("個案：狀態轉「報價」", "Case: Status → Needs Quotation") + '</td><td>' + t("個案報價單 PDF", "Case Quotation PDF") + '</td><td>30-60s</td></tr>' +
           '<tr><td>6</td><td><strong>Quotation Auto-Generate</strong></td><td>' + t("「報價」表新增記錄（按「建立報價」）", "New row in Quotations table") + '</td><td>' + t("獨立報價單 PDF（每 20 秒自動刷新）", "Quotation PDF (auto-polls every 20s)") + '</td><td>~45s</td></tr>' +
