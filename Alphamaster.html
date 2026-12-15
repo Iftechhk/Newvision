@@ -6707,7 +6707,14 @@
           { k: ["忘記密碼", "password", "密碼", "登入", "login", "email"], nav: "users", ans: "<strong>登入與忘記密碼：</strong><br>• 可用用戶名或已綁定嘅公司 Email 登入。<br>• 忘記密碼：喺登入頁按「忘記密碼？」輸入用戶名或電郵 → 收取 6 位數驗證碼（15 分鐘有效）→ 即時重設並自動解鎖。<br>• 如帳號未填 Email，請聯絡管理員（admin / IT）喺「使用者管理」填入。" },
           { k: ["權限", "選單", "刪除個案", "delete", "admin"], nav: "users", ans: "<strong>權限與刪除個案：</strong><br>管理員可喺「使用者管理」頁頂下拉揀選個別同事，獨立控制佢睇到邊啲左側選單，以及有冇「刪除個案」「系統直寄電郵」「解鎖已開票收費」權限。" },
           { k: ["報價", "quotation", "長期報價", "edit"], nav: "quotations", ans: "<strong>報價管理（Quotations）：</strong><br>• 支援「跟Job報價」及「長期報價（有效期內可重複開多宗新單）」。<br>• 每行右側可按 <strong>Edit / 編輯</strong> 修改收費同內容，或按 <strong>Email</strong> 透過 Gmail / 本機郵箱 / 系統寄出。" },
-          { k: ["毛利", "報表", "excel", "csv", "業績"], nav: "dashboard", ans: "<strong>月度業績與毛利報表：</strong><br>喺「總覽 (Dashboard)」可按月份、日期區間、客戶同業務類型篩選營業額、成本、毛利及毛利率，按「匯出報表 CSV (Excel)」即可直接用 Excel 開啟對數。" }
+          { k: ["毛利", "報表", "excel", "csv", "業績", "dashboard", "總覽"], nav: "dashboard", ans: "<strong>月度業績與毛利報表：</strong><br>喺「總覽 (Dashboard)」可按月份、日期區間、客戶同業務類型篩選營業額、成本、毛利及毛利率，按「匯出報表 CSV (Excel)」即可直接用 Excel 開啟對數。" },
+          { k: ["supplier invoice check", "外判發票", "核對", "漏開票", "對單"], nav: "suppliercheck", ans: "<strong>外判發票核對（Supplier Invoice Check）點用：</strong><br>1. 點左側「外判發票核對」。<br>2. 輸入供應商發票上嘅 <strong>HAWB / HBL 號碼</strong>（如果個案冇填 HAWB/HBL，系統會自動改用 <strong>MAWB / MBL</strong> 配對）。<br>3. 按「核對」即時配對返對應個案，並檢查有冇<strong>漏向客人開票</strong>！" },
+          { k: ["order intake", "落單認讀", "ai", "截圖", "ocr"], nav: "intake", ans: "<strong>客人落單認讀（Order Intake AI）點用：</strong><br>1. 點左側「落單認讀」→ 上載客戶 WhatsApp / WeChat / 電郵落單截圖或 PDF。<br>2. 飛書 Kimi AI 會喺 1–2 分鐘內自動辨識 Shipper、航線、件數同重量。<br>3. 核對無誤後按「開案」，飛書即自動建立個案並連結。" },
+          { k: ["charge items", "收費項目", "標準費率", "費率", "匯率", "fx"], nav: "charges", ans: "<strong>收費項目與標準費率（Charge Items）：</strong><br>可按空運／海運進出口篩選 31 項標準收費，直接行內修改單價、貨幣、單位及生效日期；左下角亦長期顯示最新參考匯率（USD / CNY）。" },
+          { k: ["customers", "客戶管理", "客戶", "匯入"], nav: "customers", ans: "<strong>客戶管理（Customers）：</strong><br>支援即時搜尋、新增、行內編輯客戶資料，並可一鍵「匯出 CSV 備份」、「下載範本」及「批次匯入 CSV 客戶名單」。" },
+          { k: ["suppliers", "供應商", "應付", "ap"], nav: "suppliers", ans: "<strong>供應商與應付帳款（Suppliers & AP）：</strong><br>集中管理航空、船公司、報關及拖車供應商，自動彙整全部供應商發票嘅應付總額、未付與已付金額，並支援一鍵匯出「應付對帳表 CSV (Excel)」。" },
+          { k: ["documents", "文件", "縮圖", "查看原檔"], nav: "docs", ans: "<strong>文件（Documents）：</strong><br>按個案分組顯示所有文件與 PDF 第一頁實景縮圖，點擊直接喺新分頁開啟原檔；亦可喺每個個案詳情底部「個案附件」查閱全部生成 PDF。" },
+          { k: ["手冊", "manual", "guide", "教學", "說明"], nav: "manual", ans: "<strong>完整圖文使用手冊（v2.3）：</strong><br>涵蓋由登入、忘記密碼到全部 15 大模組嘅帶圖步驟教學，亦支援一鍵「列印 / 另存 PDF」送俾同事。" }
         ];
 
         var answerQuery = function (raw) {
