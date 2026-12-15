@@ -5681,7 +5681,7 @@
         var badge = function (x, y, n) {
           return '<circle cx="' + x + '" cy="' + y + '" r="10" fill="#f59e0b"/><text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">' + n + '</text>';
         };
-        var h = '<div class="page-head"><div><h1>' + t("使用手冊（v2.2 圖文版）", "User Guide (v2.2 Illustrated)") + '</h1>' +
+        var h = '<div class="page-head"><div><h1>' + t("使用手冊（v2.3 圖文版）", "User Guide (v2.3 Illustrated)") + '</h1>' +
           '<div class="sub">' + t("ALPHA MASTER LOGISTICS 物流管理系統 — 由登入教學開始，全 15 大模組附畫面圖片參考（2026-12-14）", "ALPHA MASTER LOGISTICS Management System — Starting from Sign In, all 15 modules with visual UI references (2026-12-14)") + '</div></div>' +
           '<button type="button" class="btn ghost" onclick="window.print()">' + t("列印 / 另存 PDF", "Print / Save PDF") + "</button></div>";
 
@@ -5785,7 +5785,7 @@
           '<li><strong>' + t("建立報價：", "Create Quotation: ") + '</strong>' + t("選客戶、類型（跟Job報價／長期報價）、有效期、航線，並加入標準費率或自訂項目，系統即時計算預計總額。", "Select customer, type (Job / Long-term), Valid Until date, route, and add standard or custom charge lines with live HKD total preview.") + '</li>' +
           '<li><strong>' + t("自動生成報價 PDF：", "Auto Quotation PDF: ") + '</strong>' + t("提交後飛書 DocuGenius 約 45 秒自動生成 PDF；網站會每 20 秒自動輪詢並於完成時顯示「查看原檔」。", "DocuGenius generates the PDF in ~45 seconds; the page polls automatically every 20 seconds and notifies you when View Original is ready.") + '</li>' +
           '<li><strong>' + t("狀態與一鍵開案：", "Status & One-Click Case Creation: ") + '</strong>' + t("支援即時切換 草稿 → 已發送 → Awarded / Rejected，並可上載自訂 Word/PDF 原檔。跟Job報價轉為 Awarded 後按「一鍵開案」，系統自動派 Job No.、帶入全部收費並附加報價 PDF。", "Switch Draft → Sent → Awarded / Rejected inline, or upload custom Word/PDF files. For Awarded Job Quotations, click Create Case to auto-assign a Job No., copy all charges, and attach the quotation PDF.") + '</li>' +
-          '<li><strong>' + t("一鍵電郵發送報價單：", "One-Click Email Quotation: ") + '</strong>' + t("在報價列表右側按「電郵」，自動帶入客戶電郵、英文標準信件及報價 PDF 連結，支援「用本機電郵軟件開啟」或「系統直接寄出」。", "Click Email on any quotation row to prefill the customer email, standard English message, and PDF link — send via your local Mail app or directly from the server.") + '</li>' +
+          '<li><strong>' + t("一鍵電郵發送報價單：", "One-Click Email Quotation: ") + '</strong>' + t("在報價列表右側按「電郵」，自動帶入客戶電郵、英文標準信件及報價 PDF 連結，支援「Open in Gmail」、「Open Mail App」及「一鍵複製 Copy」（「系統直接寄出 Send via Server」僅管理員可用）。", "Click Email on any quotation row to prefill customer email, message & PDF link — use Open in Gmail, Open Mail App, or Copy (Send via Server is Admin-only).") + '</li>' +
           '</ul>');
 
         h += sec(t("④ 開新單（New Case）", "4. New Case"), "newcase",
@@ -5800,7 +5800,7 @@
           ) +
           '<ul style="margin:0;padding-left:20px;line-height:1.75">' +
           '<li>' + t("選擇空運、海運或本地派送，欄位會自動切換；可從客戶名單選取或即場新增客戶。", "Choose Air, Sea, or Local Delivery (fields adapt automatically); pick an existing customer or add a new one on the spot.") + '</li>' +
-          '<li><strong>' + t("報價單選擇器規則：", "Quotation Selector Rules: ") + '</strong>' + t("必須先選客戶，下拉選單才會列出該客戶「狀態為 Awarded ＋ 跟Job報價 ＋ 有效期內 ＋ 尚未連結個案」的報價單（最新在最頂），選取後自動預填航線與收費。", "Select a customer first; the dropdown lists only valid, unlinked, Awarded Job Quotations for that customer (newest first) and prefills route & charges.") + '</li>' +
+          '<li><strong>' + t("報價單選擇器規則：", "Quotation Selector Rules: ") + '</strong>' + t("必須先選客戶，下拉選單會列出該客戶所有「狀態為 Awarded ＋ 有效期內」的報價單（最新在最頂）：「跟Job報價」連結一次後自動隱藏；「長期報價（Long-term Quotation）」可在有效期內重複用來開多宗新單，直到有效期過期為止。", "Select a customer first; the dropdown lists all valid Awarded quotations (newest first). Job Quotations link once; Long-term Quotations stay reusable across multiple new cases until their Valid Until date expires.") + '</li>' +
           '</ul>');
 
         h += sec(t("⑤ 客人落單認讀（Order Intake）", "5. Order Intake (AI)"), "intake",
@@ -5835,7 +5835,7 @@
           ) +
           '<ul style="margin:0;padding-left:20px;line-height:1.75">' +
           '<li><strong>' + t("發票自動登記：", "Auto Invoice Registration: ") + '</strong>' + t("個案生成客人發票 PDF 後，後端每分鐘自動於發票表登記記錄（不會重複）。", "Whenever a customer invoice PDF is generated on a case, the backend auto-registers it in the Invoices table within 1 minute (idempotent).") + '</li>' +
-          '<li><strong>' + t("付款狀態同步：", "Payment Sync: ") + '</strong>' + t("在發票頁切換付款狀態（未收／部分收／已收；未付／部分付／已付），會自動同步回個案的收款／付款狀態。", "Toggling payment status on Invoices automatically syncs the parent case's Receive / Pay status.") + '</li>' +
+          '<li><strong>' + t("付款狀態同步：", "Payment Sync: ") + '</strong>' + t("按「Mark Received / Mark Paid / Mark Unpaid」即時 0 秒切換付款狀態並自動同步個案；如需附加銀行入數紙／轉帳截圖／PDF 作為付款證明，請按旁邊的「📎 Supporting」按鈕，系統會自動上載到飛書「客人付款紀錄」（或「供應商發票」）附件欄。", "Click Mark Received / Paid / Unpaid for instant status toggle & case sync. To attach a bank slip or transfer receipt (PNG/JPG/PDF), click the separate 📎 Supporting button to upload directly to Feishu.") + '</li>' +
           '<li><strong>' + t("外判發票核對：", "Supplier Invoice Check: ") + '</strong>' + t("輸入供應商發票上的 HAWB/HBL 號（空白時自動改用 MAWB/MBL）即可配對個案並檢查有否漏向客人開票。", "Enter the supplier invoice's HAWB/HBL No. (falls back to MAWB/MBL if blank) to match the case and verify whether the customer has been invoiced.") + '</li>' +
           '<li><strong>' + t("一鍵電郵發送客人發票：", "One-Click Email Invoice: ") + '</strong>' + t("在客人發票行按「電郵發送」，自動帶入客戶電郵、HSBC 戶口及 FPS 收款資料與發票 PDF 連結。", "Click Email on any customer invoice to prefill customer email, HSBC/FPS payment instructions, and invoice PDF link.") + '</li>' +
           '</ul>');
@@ -5855,7 +5855,7 @@
           ) +
           '<ul style="margin:0;padding-left:20px;line-height:1.75">' +
           '<li><strong>' + t("站內檢視與五格賬齡：", "View Statements & 5 Aging Buckets: ") + '</strong>' + t("可按月份、狀態（草稿／已發送／已結清）及客戶搜尋對帳單，一眼睇齊當月、上月、2月前、3月前及3月+賬齡，並直接按「查看原檔」下載 PDF。", "Filter statements by month, status, or customer, inspect all 5 aging buckets, and open the generated PDF directly.") + '</li>' +
-          '<li><strong>' + t("一鍵生成與電郵發送：", "One-Click Generate & Email: ") + '</strong>' + t("頁面頂部可揀選指定月份按「一鍵生成對帳單」（同月同客已存在會自動跳過），並可按「電郵」一鍵寄給客戶（自動附 HSBC/FPS 付款資料）。", "Pick any month at the top to generate statements on demand (idempotent), and click Email to send directly to the customer with payment details.") + '</li>' +
+          '<li><strong>' + t("一鍵生成與電郵發送：", "One-Click Generate & Email: ") + '</strong>' + t("系統於每月 1 號 09:00（香港時間）自動生成上月對帳單（同時列出已收及未收客人發票，並計算未收餘額與五格賬齡），亦可於頂部手動一鍵生成。表格內的「Status」可直接下拉更改為 草稿（Draft）／已發送（Sent）／已結清（Settled）。", "Auto-generates last month's statements on the 1st of every month at 09:00 HKT (listing both Paid and Unpaid invoices while calculating unpaid aging totals), or generate manually anytime. Change Status (Draft / Sent / Settled) directly inline.") + '</li>' +
           '</ul>');
 
         h += sec(t("⑧ 文件（Documents）與 ⑨ 文件生成設定（Doc Generation Settings）", "8. Documents & 9. Doc Generation Settings"), "docs",
@@ -5915,7 +5915,7 @@
             '<text x="28" y="156" font-size="9.5" fill="#94a3b8">2026-12-14 09:45 · admin · 解鎖收費 AMLA2612001   |   2026-12-14 09:50 · Iris · 寄出報價 AMQ2612001</text>'
           ) +
           '<ul style="margin:0;padding-left:20px;line-height:1.75">' +
-          '<li><strong>' + t("使用者管理與操作紀錄（Audit Log，僅管理員）：", "User Management & Audit Log (Admin only): ") + '</strong>' + t("可新增帳戶、停用離職帳戶及重設密碼（臨時密碼只顯示 1 分鐘）；頁面下方自動記錄關鍵操作（解鎖收費、刪收費、寄電郵、加供應商等）的時間與操作人，並可匯出 CSV。", "Create/disable users and reset passwords (1-min temp password). Below the user list, the System Audit Log tracks who performed key actions (unlocks, charge deletions, emails, new suppliers) with CSV export.") + '</li>' +
+          '<li><strong>' + t("使用者管理與操作紀錄（Audit Log，僅管理員）：", "User Management & Audit Log (Admin only): ") + '</strong>' + t("管理員可於頁頂「左側功能選單權限」勾選／隱藏一般用戶可見的左欄模組；新增用戶或綁定 Email 時，系統會自動寄出附帶「首次登入方式」的中英文通知電郵；頁面下方自動記錄關鍵操作（Audit Log）並可匯出 CSV。", "Admins can toggle which left-sidebar modules standard users see via Sidebar Menu Visibility at the top. Adding a user or binding an Email automatically sends a bilingual welcome email with First-Time Sign-In instructions. System Audit Log is recorded below with CSV export.") + '</li>' +
           '<li><strong>' + t("每月自動對帳單（飛書 Base）：", "Monthly Statements (Feishu Base): ") + '</strong>' + t("系統每日 09:00（香港時間）自動檢查並生成上月對帳單（按客戶＋貨幣分組，收錄全部未收客人發票，含五格賬齡及 77 字元等寬明細），並由 DocuGenius 自動生成 PDF 草稿。發送給客戶前請先於飛書「對帳單」表核對金額。", "Runs daily at 09:00 HKT to generate last month's statements (grouped by customer & currency for all unpaid customer invoices, with 5 aging buckets and fixed-width detail table) plus DocuGenius PDF drafts. Always review amounts in Feishu Statements table before sending.") + '</li>' +
           '</ul>');
 
