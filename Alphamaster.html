@@ -589,6 +589,38 @@
         .qf-line { grid-template-columns: 1fr 1fr; padding: 10px; }
         .qf-line .qf-l-name { grid-column: 1 / -1; }
       }
+      #am-bot-fab {
+        position: fixed; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 180;
+        width: 52px; height: 52px; border-radius: 50%; border: none;
+        background: linear-gradient(135deg, #0b5fa5, #0284c7); color: #fff;
+        font-size: 22px; cursor: pointer; box-shadow: 0 8px 24px rgba(11,95,165,.42);
+        display: flex; align-items: center; justify-content: center; transition: transform .15s;
+      }
+      #am-bot-fab:hover { transform: scale(1.06); }
+      #am-bot-panel {
+        position: fixed; right: 20px; bottom: 82px; z-index: 190;
+        width: 370px; max-width: calc(100vw - 24px); height: 500px; max-height: calc(100dvh - 110px);
+        background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong);
+        border-radius: 16px; box-shadow: 0 18px 50px rgba(15,23,42,.28);
+        display: none; flex-direction: column; overflow: hidden;
+      }
+      #am-bot-head {
+        background: linear-gradient(135deg, #0b5fa5, #0369a1); color: #fff;
+        padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
+      }
+      #am-bot-msgs {
+        flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+        background: var(--bg);
+      }
+      .bot-msg { max-width: 88%; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.55; word-break: break-word; }
+      .bot-msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+      .bot-msg.user { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
+      .bot-chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 10px; background: var(--surface); border-top: 1px solid var(--line); }
+      .bot-chip { font-size: 11.5px; padding: 4px 9px; min-height: 26px; border-radius: 99px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+      .bot-chip:hover { border-color: var(--brand); color: var(--brand); }
+      #am-bot-form { display: flex; gap: 6px; padding: 8px 10px; background: var(--surface); border-top: 1px solid var(--line); }
+      #am-bot-input { flex: 1; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); color: var(--ink); font-size: 14px; }
+      .bot-card { margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12.5px; }
     </style>
   </head>
   <body>
@@ -6632,6 +6664,158 @@
           alert(tt("刪除個案失敗：網絡錯誤", "Delete case failed: network error"));
         });
       }, true);
+    
+      /* ---------- ALPHA MASTER 智能助手 Bot (操作教學 + 即時查 Case) ---------- */
+      (function () {
+        var fab = document.getElementById("am-bot-fab");
+        var panel = document.getElementById("am-bot-panel");
+        var closeBtn = document.getElementById("am-bot-close");
+        var msgs = document.getElementById("am-bot-msgs");
+        var form = document.getElementById("am-bot-form");
+        var inp = document.getElementById("am-bot-input");
+        if (!fab || !panel || !msgs || !form || !inp) return;
+
+        var addMsg = function (who, html) {
+          var div = document.createElement("div");
+          div.className = "bot-msg " + who;
+          div.innerHTML = html;
+          msgs.appendChild(div);
+          msgs.scrollTop = msgs.scrollHeight;
+        };
+
+        var welcomed = false;
+        fab.addEventListener("click", function () {
+          var open = panel.style.display === "flex";
+          panel.style.display = open ? "none" : "flex";
+          if (!open) {
+            if (!welcomed) {
+              welcomed = true;
+              addMsg("bot", "你好！我係 <strong>ALPHA MASTER 系統助手</strong> 👋<br>你可以：<br>• 問我系統操作（例如：「點開新單」「忘記密碼」「幾時鎖發票」「點上載入數紙」）<br>• 直接輸入 <strong>Case 編號、報價編號、客戶名或港口</strong>（例如 <code>AMLA2612001</code>、<code>HKG</code>、<code>未收</code>）即時查資料！");
+            }
+            setTimeout(function () { inp.focus(); }, 60);
+          }
+        });
+        if (closeBtn) closeBtn.addEventListener("click", function () { panel.style.display = "none"; });
+
+        var FAQ = [
+          { k: ["開新單", "new case", "開案", "建立個案"], nav: "newcase", ans: "<strong>開新單步驟：</strong><br>1. 點左側「開新單 (New Case)」→ 揀空運／海運／本地派送。<br>2. 先揀客戶；如有有效 Awarded 報價（包括可重複使用的長期報價），可喺下拉選單揀取自動帶入航線同收費。<br>3. 填好 <code>Gross Weight</code> 或 <code>Chargeable Weight</code>，系統會自動將 KG 收費數量同步更新！" },
+          { k: ["複製", "clone", "舊單"], nav: "cases", ans: "<strong>一鍵複製舊單：</strong><br>打開任何舊個案詳情，按右上角「複製此個案 (Clone Case)」，系統會自動帶齊客戶、航線同全部收費跳去開新單，只需改 ETD、件數同重量即可！" },
+          { k: ["pdf", "文件", "自動生成", "提單", "hawb", "mawb", "hbl"], nav: "docsettings", ans: "<strong>幾時會自動生成 PDF？</strong>（約 30–60 秒）<br>• 狀態轉 <strong>生成提單</strong> → 空運出 HAWB & MAWB；海運出 HBL<br>• 狀態轉 <strong>開票</strong> → 客人發票 PDF（1 分鐘內自動入發票表）<br>• 狀態轉 <strong>報價</strong> 或新增報價 → 報價單 PDF<br>• 對帳單表新增記錄 → 月結對帳單 PDF<br>全部檔案可喺個案詳情底部「個案附件」按「查看原檔」預覽下載。" },
+          { k: ["鎖", "lock", "解鎖", "改唔到收費"], nav: "cases", ans: "<strong>發票鎖定與解鎖：</strong><br>個案轉為「開票」「已收款」或「結案」後會自動鎖定收費明細防錯帳。管理員或獲授權同事可按個案上方「解鎖收費」暫時修改，改完再重新鎖定。" },
+          { k: ["supporting", "入數紙", "付款證明", "上載", "mark paid", "mark received", "收款"], nav: "invoices", ans: "<strong>標記收款與上載 Supporting：</strong><br>喺「發票 (Invoices)」頁：<br>• 按 <strong>Mark Received / Mark Paid</strong>：0 秒即時轉付款狀態並同步個案。<br>• 按旁邊 <strong>📎 Supporting</strong>：可上載銀行入數紙／截圖／PDF，直接存入飛書「客人付款紀錄」欄。" },
+          { k: ["對帳單", "statement", "月結單"], nav: "statements", ans: "<strong>月結對帳單（Statements）：</strong><br>系統每月 1 號 09:00 自動生成上月對帳單（同時列出已收及未收發票，並計算未收五格賬齡）；亦可喺「對帳單」頁隨時手動按「一鍵生成」，並直接下拉更改 Status（草稿／已發送／已結清）。" },
+          { k: ["忘記密碼", "password", "密碼", "登入", "login", "email"], nav: "users", ans: "<strong>登入與忘記密碼：</strong><br>• 可用用戶名或已綁定嘅公司 Email 登入。<br>• 忘記密碼：喺登入頁按「忘記密碼？」輸入用戶名或電郵 → 收取 6 位數驗證碼（15 分鐘有效）→ 即時重設並自動解鎖。<br>• 如帳號未填 Email，請聯絡管理員（admin / IT）喺「使用者管理」填入。" },
+          { k: ["權限", "選單", "刪除個案", "delete", "admin"], nav: "users", ans: "<strong>權限與刪除個案：</strong><br>管理員可喺「使用者管理」頁頂下拉揀選個別同事，獨立控制佢睇到邊啲左側選單，以及有冇「刪除個案」「系統直寄電郵」「解鎖已開票收費」權限。" },
+          { k: ["報價", "quotation", "長期報價", "edit"], nav: "quotations", ans: "<strong>報價管理（Quotations）：</strong><br>• 支援「跟Job報價」及「長期報價（有效期內可重複開多宗新單）」。<br>• 每行右側可按 <strong>Edit / 編輯</strong> 修改收費同內容，或按 <strong>Email</strong> 透過 Gmail / 本機郵箱 / 系統寄出。" },
+          { k: ["毛利", "報表", "excel", "csv", "業績"], nav: "dashboard", ans: "<strong>月度業績與毛利報表：</strong><br>喺「總覽 (Dashboard)」可按月份、日期區間、客戶同業務類型篩選營業額、成本、毛利及毛利率，按「匯出報表 CSV (Excel)」即可直接用 Excel 開啟對數。" }
+        ];
+
+        var answerQuery = function (raw) {
+          var q = String(raw || "").trim();
+          if (!q) return;
+          addMsg("user", esc(q));
+          var ql = q.toLowerCase();
+
+          // 1. Special live queries: 未收發票 / 最新個案 / 漏開票
+          if (ql.indexOf("未收") >= 0 || ql.indexOf("unpaid") >= 0) {
+            var unpaid = INVOICES.filter(function (i) { return i.cat === "客人發票" && i.pay !== "已收"; });
+            if (!unpaid.length) {
+              addMsg("bot", "✅ 目前冇未收款嘅客人發票！");
+              return;
+            }
+            var sum = unpaid.reduce(function (a, b) { return a + (Number(b.total) || 0); }, 0);
+            var listHtml = unpaid.slice(0, 6).map(function (i) {
+              return '<div class="bot-card"><a href="#" data-open-case="' + esc(i.case) + '"><strong>' + esc(i.no) + '</strong></a> · ' + esc(i.curr) + ' ' + fmt(i.total) + ' · <span class="muted">' + esc(i.date) + '</span></div>';
+            }).join("");
+            addMsg("bot", "目前共有 <strong>" + unpaid.length + "</strong> 張未收客人發票，合共 <strong>HKD " + fmt(sum) + "</strong>：" + listHtml);
+            return;
+          }
+          if (ql.indexOf("最新個案") >= 0 || ql.indexOf("recent") >= 0) {
+            var rec = CASES.slice(0, 5);
+            if (!rec.length) { addMsg("bot", "目前未有個案記錄。"); return; }
+            var rHtml = rec.map(function (c) {
+              var t = totals(c.ref);
+              return '<div class="bot-card"><a href="#" data-open-case="' + esc(c.ref) + '"><strong>' + esc(c.ref) + '</strong></a> · ' + esc(c.status) + '<br>' + esc(c.shipper || "—") + ' (' + esc(c.pol || "—") + '→' + esc(c.pod || "—") + ') · HKD ' + fmt(t.rev) + '</div>';
+            }).join("");
+            addMsg("bot", "最新 <strong>" + rec.length + "</strong> 宗個案：" + rHtml);
+            return;
+          }
+
+          // 2. Live Case / Quotation search
+          var caseHits = CASES.filter(function (c) {
+            var hay = (c.ref + " " + c.shipper + " " + c.consignee + " " + c.pol + " " + c.pod + " " + (c.mawb || "") + " " + (c.hawb || "") + " " + (c.status || "")).toLowerCase();
+            return hay.indexOf(ql) >= 0;
+          });
+          var quoteHits = QUOTATIONS.filter(function (x) {
+            var hay = (x.no + " " + x.customer + " " + x.pol + " " + x.pod).toLowerCase();
+            return hay.indexOf(ql) >= 0;
+          });
+          if (caseHits.length || quoteHits.length) {
+            var out = "";
+            if (caseHits.length) {
+              out += "搵到 <strong>" + caseHits.length + "</strong> 宗相關個案（點編號直接開啟）：" + caseHits.slice(0, 5).map(function (c) {
+                var t = totals(c.ref);
+                return '<div class="bot-card"><a href="#" data-open-case="' + esc(c.ref) + '"><strong>' + esc(c.ref) + '</strong></a> · ' + esc(c.status || "處理中") + '<br>' + esc(c.shipper || "—") + ' → ' + esc(c.consignee || "—") + '<br>航線：' + esc(c.pol || "—") + ' → ' + esc(c.pod || "—") + ' · 收費 HKD ' + fmt(t.rev) + '</div>';
+              }).join("");
+            }
+            if (quoteHits.length) {
+              out += (out ? "<div style='margin-top:8px'>" : "<div>") + "搵到 <strong>" + quoteHits.length + "</strong> 張相關報價：" + quoteHits.slice(0, 3).map(function (x) {
+                return '<div class="bot-card"><strong>' + esc(x.no) + '</strong> (' + esc(x.status) + ') · ' + esc(x.customer) + ' · HKD ' + fmt(x.total) + '</div>';
+              }).join("") + "</div>";
+            }
+            addMsg("bot", out);
+            return;
+          }
+
+          // 3. FAQ / How-to match
+          for (var i = 0; i < FAQ.length; i++) {
+            var f = FAQ[i];
+            if (f.k.some(function (kw) { return ql.indexOf(kw) >= 0; })) {
+              var jump = f.nav ? '<div style="margin-top:6px"><button type="button" class="preview-link" data-nav-go="' + f.nav + '" style="font-size:12px">前往相關頁面 →</button></div>' : "";
+              addMsg("bot", f.ans + jump);
+              return;
+            }
+          }
+
+          // 4. Fallback
+          addMsg("bot", "暫時搵唔到「" + esc(q) + "」相關嘅個案或教學。<br>你可以試下：<br>• 輸入 Case 編號（如 <code>AMLA2612001</code>）或客戶名搜尋<br>• 問「點開新單」「幾時出PDF」「點解鎖收費」「點上載入數紙」<br>• 或 <button type='button' class='preview-link' data-nav-go='manual' style='font-size:12px'>打開完整圖文使用手冊 →</button>");
+        };
+
+        form.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var v = inp.value;
+          inp.value = "";
+          answerQuery(v);
+        });
+        panel.addEventListener("click", function (ev) {
+          var ch = ev.target && ev.target.closest ? ev.target.closest("[data-bot-q]") : null;
+          if (ch) { answerQuery(ch.getAttribute("data-bot-q")); return; }
+          var link = ev.target && ev.target.closest ? ev.target.closest("[data-open-case],[data-nav-go]") : null;
+          if (link && window.innerWidth <= 900) panel.style.display = "none";
+        });
+      })();
     </script>
+    <!-- ALPHA MASTER 系統助手 Bot -->
+    <button type="button" id="am-bot-fab" title="ALPHA MASTER 系統助手 / Assistant">💬</button>
+    <div id="am-bot-panel" aria-label="ALPHA MASTER Assistant">
+      <div id="am-bot-head">
+        <div>
+          <div style="font-weight:700;font-size:14.5px">🤖 ALPHA MASTER 系統助手</div>
+          <div style="font-size:11px;opacity:.85">問操作教學 · 即時查 Case / 報價 / 發票</div>
+        </div>
+        <button type="button" id="am-bot-close" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:2px 6px">✕</button>
+      </div>
+      <div id="am-bot-msgs"></div>
+      <div class="bot-chips">
+        <button type="button" class="bot-chip" data-bot-q="點開新單">點開新單？</button>
+        <button type="button" class="bot-chip" data-bot-q="幾時出PDF">幾時出PDF？</button>
+        <button type="button" class="bot-chip" data-bot-q="查未收發票">查未收發票</button>
+        <button type="button" class="bot-chip" data-bot-q="最新個案">最新個案</button>
+      </div>
+      <form id="am-bot-form">
+        <input id="am-bot-input" type="text" placeholder="輸入問題或 Case 編號 / 客戶名…" autocomplete="off" />
+        <button type="submit" class="btn primary small" style="padding:0 14px">問</button>
+      </form>
+    </div>
   </body>
 </html>
