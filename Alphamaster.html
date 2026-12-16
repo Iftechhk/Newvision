@@ -4865,31 +4865,70 @@
             var btn = qform.querySelector('button[type="submit"]');
             if (btn) { btn.disabled = true; btn.textContent = trText("正在建立報價並寫入飛書…"); }
             var isEdit = !!(typeof EDIT_QUOTE_ID === "string" && EDIT_QUOTE_ID);
-            var url = isEdit ? ("/api/quotations/" + encodeURIComponent(EDIT_QUOTE_ID)) : "/api/quotations";
+            var editId = isEdit ? EDIT_QUOTE_ID : "";
+            var url = isEdit ? ("/api/quotations/" + encodeURIComponent(editId)) : "/api/quotations";
             var method = isEdit ? "PATCH" : "POST";
+            var custObj = CUSTOMERS.filter(function (c) { return c.recordId === payload.customerId; })[0];
+            var optTotal = (payload.charges || []).reduce(function (a, l) {
+              var rt = (Number(l.rate) > 0) ? Number(l.rate) : (FX_HKD[l.curr] || 1);
+              return a + (Number(l.price) || 0) * (Number(l.qty) || 0) * rt;
+            }, 0);
+            var optSummary = (payload.charges || []).map(function (l) {
+              var rt = (Number(l.rate) > 0) ? Number(l.rate) : (FX_HKD[l.curr] || 1);
+              return l.name + " " + l.curr + " " + l.price + " × " + l.qty + (l.unit ? " " + l.unit : "") + " = HKD " + fmt((Number(l.price) || 0) * (Number(l.qty) || 0) * rt);
+            }).join("\n");
+            var prevQuotes = QUOTATIONS.slice();
+            var tmpQid = "tmp_q_" + Date.now();
+            if (isEdit) {
+              EDIT_QUOTE_ID = "";
+              QUOTATIONS.forEach(function (q) {
+                if (q.recordId === editId) {
+                  q.type = payload.type; q.bizType = payload.bizType; q.dir = payload.dir;
+                  q.pol = payload.pol; q.pod = payload.pod; q.date = payload.date;
+                  q.validUntil = payload.validUntil || ""; q.remark = payload.remark || "";
+                  q.charges = payload.charges; q.summary = optSummary; q.total = Math.round(optTotal * 100) / 100;
+                }
+              });
+              state.quoteNotice = "⚡ 報價單修改已即時更新（背景同步寫入飛書中…）";
+            } else {
+              QUOTATIONS.unshift({
+                recordId: tmpQid, no: "AMQ…", customerId: payload.customerId,
+                customer: custObj ? custObj.name : "", type: payload.type, date: payload.date,
+                validUntil: payload.validUntil || "", bizType: payload.bizType, dir: payload.dir,
+                pol: payload.pol, pod: payload.pod, charges: payload.charges, summary: optSummary,
+                total: Math.round(optTotal * 100) / 100, status: "草稿", caseIds: [], cases: [],
+                hasFile: false, fileToken: "", fileExtra: "", fileName: "", remark: payload.remark || "",
+                creator: (AUTH && AUTH.user && AUTH.user.displayName) || "", createdAt: ""
+              });
+              state.quoteStatus = "全部"; state.quoteType = "全部"; state.quoteCustomer = "全部"; state.quoteQuery = "";
+              state.quoteNotice = "⚡ 報價單已即時建立（背景寫入飛書並生成 PDF 中…）";
+            }
+            state.quoteBusy = false;
+            render();
             apiJson(url, method, payload).then(function (r) {
-              state.quoteBusy = false;
               if ((r.status === 200 || r.status === 201) && r.body && r.body.ok) {
                 if (isEdit) {
-                  EDIT_QUOTE_ID = "";
-                  state.quoteNotice = "✓ 報價單修改已儲存並寫入飛書。";
+                  state.quoteNotice = "✓ 報價單修改已同步寫入飛書。";
+                  render();
                   refreshLive();
                 } else {
-                  state.quoteNotice = "報價單已建立：" + (r.body.no || "") + "；報價 PDF 生成緊，生成後會自動顯示，唔使手動重新整理。";
-                  state.quoteStatus = "全部"; state.quoteType = "全部"; state.quoteCustomer = "全部"; state.quoteQuery = "";
                   var newNo = r.body.no || "";
                   var newId = r.body.recordId || "";
-                  refreshLive(function () { if (newNo) scrollToQuoteRow(newNo); });
+                  QUOTATIONS.forEach(function (q) { if (q.recordId === tmpQid) { q.recordId = newId; q.no = newNo; } });
+                  state.quoteNotice = "✓ 報價單已寫入飛書：" + newNo + "；PDF 生成緊，完成後自動顯示。";
+                  render();
                   if (newId && newNo) startQuoteDocWatch(newId, newNo);
+                  refreshLive();
                 }
               } else {
-                if (btn) { btn.disabled = false; btn.textContent = trText("建立報價"); }
-                if (result) result.innerHTML = trText('<div class="alert-box"><span>建立失敗，未有寫入飛書：' + esc(apiErrorText(r, "未知錯誤")) + "</span></div>");
+                QUOTATIONS = prevQuotes;
+                state.quoteNotice = "⚠ 寫入飛書失敗，已還原：" + apiErrorText(r, "未知錯誤");
+                render();
               }
             }).catch(function () {
-              state.quoteBusy = false;
-              if (btn) { btn.disabled = false; btn.textContent = trText("建立報價"); }
-              if (result) result.innerHTML = trText('<div class="alert-box"><span>建立失敗：網絡錯誤，未有寫入飛書。</span></div>');
+              QUOTATIONS = prevQuotes;
+              state.quoteNotice = "⚠ 網絡錯誤，寫入飛書失敗已還原。";
+              render();
             });
           });
         }
