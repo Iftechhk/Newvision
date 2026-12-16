@@ -621,6 +621,23 @@
       #am-bot-form { display: flex; gap: 6px; padding: 8px 10px; background: var(--surface); border-top: 1px solid var(--line); }
       #am-bot-input { flex: 1; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); color: var(--ink); font-size: 14px; }
       .bot-card { margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12.5px; }
+      /* ---------- iPhone & iPad Polish for New Modules (Bot / Modals / Tables / Permissions) ---------- */
+      @media (max-width: 1024px) {
+        #pay-overlay, #email-overlay, #forgot-overlay {
+          overflow-y: auto; -webkit-overflow-scrolling: touch;
+          align-items: flex-start; padding-top: max(24px, env(safe-area-inset-top));
+        }
+        #am-bot-input, #menu-target-sel, [data-stmt-status] { font-size: 16px !important; }
+        [data-del-case], [data-action="upload-supporting"], [data-action="toggle-pay"] { min-height: 36px; padding: 6px 12px !important; }
+      }
+      @media (max-width: 640px) {
+        #am-bot-fab { right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); width: 48px; height: 48px; font-size: 20px; }
+        #am-bot-panel {
+          left: 10px; right: 10px; width: auto;
+          bottom: max(70px, calc(env(safe-area-inset-bottom) + 62px));
+          height: min(74dvh, 520px);
+        }
+      }
     </style>
   </head>
   <body>
