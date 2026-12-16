@@ -5016,17 +5016,41 @@
               var submitBtn = form.querySelector('button[type="submit"]');
               if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = trText("正在建立個案並寫入飛書…"); }
               if (result) result.innerHTML = "";
+              // 0ms Optimistic UI: show success immediately & sync to Feishu in background
+              var optRef = refPreview(t);
+              var tmpCaseId = "tmp_c_" + Date.now();
+              var optCase = normCase(Object.assign({ recordId: tmpCaseId, ref: optRef, status: "客人已下單", createdAt: todayStr() }, payload));
+              CASES.unshift(optCase);
+              TOTALS[optRef] = { rev: 0, cost: 0 };
+              var savedQid = state.newQuoteId;
+              var savedQpre = state.newQuotePrefill;
+              state.newCaseBusy = false;
+              state.newQuoteId = "";
+              state.newQuotePrefill = null;
+              state.newCustomerId = "";
+              render();
+              var optRes = document.getElementById("newcase-result");
+              if (optRes) {
+                optRes.innerHTML = trText('<div class="success-box"><h3>⚡ 個案已即時建立：<span class="mono">' + esc(optRef) + '</span>（背景同步飛書中…）</h3>' +
+                  '<div>' + typeChip(optCase.type) + ' · Shipper：' + esc(optCase.shipper || "—") + ' · Consignee：' + esc(optCase.consignee || "—") + '</div>' +
+                  '<p class="small" style="margin:8px 0 0"><a href="#" data-open-case="' + esc(optRef) + '">查看個案詳情</a></p></div>');
+                optRes.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              }
               apiJson("/api/cases", "POST", payload).then(function (r) {
-                state.newCaseBusy = false;
                 if ((r.status !== 200 && r.status !== 201) || !r.body || !r.body.ok || !r.body.case) {
-                  if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = trText("建立個案"); }
+                  CASES = CASES.filter(function (x) { return x.recordId !== tmpCaseId; });
+                  rebuildTotals();
+                  render();
                   var res2 = document.getElementById("newcase-result");
-                  if (res2) { res2.innerHTML = trText('<div class="alert-box"><span aria-hidden="true">⚠</span><span>建立失敗，未有寫入飛書：' + esc(apiErrorText(r, "未知錯誤")) + "</span></div>"); res2.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+                  if (res2) { res2.innerHTML = trText('<div class="alert-box"><span aria-hidden="true">⚠</span><span>建立失敗，已還原：' + esc(apiErrorText(r, "未知錯誤")) + "</span></div>"); }
                   return;
                 }
                 var nc = normCase(r.body.case);
-                CASES.unshift(nc);
+                CASES = CASES.map(function (x) { return x.recordId === tmpCaseId ? nc : x; });
+                if (state.detailRef === optRef) state.detailRef = nc.ref;
                 TOTALS[nc.ref] = { rev: 0, cost: 0 };
+                state.newQuoteId = savedQid;
+                state.newQuotePrefill = savedQpre;
                 var qid = state.newQuoteId;
                 var qpre = state.newQuotePrefill;
                 var copiedCharges = [];
