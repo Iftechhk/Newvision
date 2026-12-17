@@ -3439,6 +3439,18 @@
           return true;
         });
         var custOpts = '<option value="全部"' + (state.quoteCustomer === "全部" ? " selected" : "") + ">全部客戶</option>" + CUSTOMERS.map(function (c) { return '<option value="' + esc(c.recordId) + '"' + (state.quoteCustomer === c.recordId ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("");
+        var qsk = state.quoteSortKey || "no", qsd = state.quoteSortDir || -1;
+        list = list.slice().sort(function (a, b) {
+          var va = qsk === "total" ? (Number(a.total) || 0) : String(a[qsk] || "");
+          var vb = qsk === "total" ? (Number(b.total) || 0) : String(b[qsk] || "");
+          if (va < vb) return -1 * qsd;
+          if (va > vb) return 1 * qsd;
+          return 0;
+        });
+        var qth = function (k, lbl, right) {
+          var arr = qsk === k ? (qsd === 1 ? " ▲" : " ▼") : "";
+          return '<th' + (right ? ' style="text-align:right"' : '') + '><button type="button" class="sort-th" data-quote-sort="' + k + '">' + lbl + arr + '</button></th>';
+        };
         var rows = list.map(function (q) {
           var statusSel = '<select class="quote-status-sel" data-qid="' + esc(q.recordId) + '"' + (state.quoteBusy ? " disabled" : "") + ">" + ["草稿", "已發送", "Awarded", "Rejected"].map(function (s) { return '<option value="' + s + '"' + (q.status === s ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select>";
           var fileCell = q.hasFile ? viewFileBtn(q.fileToken, q.fileExtra) : '<button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:12px" data-action="quote-upload-btn" data-qid="' + esc(q.recordId) + '">上載檔案</button><input type="file" class="quote-file-input" data-qid="' + esc(q.recordId) + '" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" style="display:none">';
@@ -3499,7 +3511,7 @@
           '<div class="toolbar">' + segHtml("qstatus", ["全部", "草稿", "已發送", "Awarded", "Rejected"], state.quoteStatus) + segHtml("qtype", ["全部", "跟Job報價", "長期報價"], state.quoteType) +
           '<select id="quote-customer">' + custOpts + '</select>' +
           '<input id="quote-search" type="search" placeholder="搜尋編號 / 客戶 / 收費" value="' + esc(state.quoteQuery) + '"></div>' +
-          '<div class="table-wrap"><table class="data"><thead><tr><th>Quotation No.</th><th>客戶</th><th>類別</th><th>報價日期</th><th>業務 / 航線</th><th>收費摘要</th><th style="text-align:right">總額</th><th>狀態</th><th>連結個案</th><th>檔案</th><th>操作</th></tr></thead><tbody>' + (rows || '<tr><td colspan="11" class="muted">未有報價記錄</td></tr>') + "</tbody></table></div>" +
+          '<div class="table-wrap"><table class="data"><thead><tr>' + qth("no", "Quotation No.") + qth("customer", "客戶") + qth("type", "類別") + qth("date", "報價日期") + '<th>業務 / 航線</th><th>收費摘要</th>' + qth("total", "總額", true) + qth("status", "狀態") + '<th>連結個案</th><th>檔案</th><th>操作</th></tr></thead><tbody>' + (rows || '<tr><td colspan="11" class="muted">未有報價記錄</td></tr>') + "</tbody></table></div>" +
           '<div class="note-box" style="margin-top:14px">編號格式 AMQ＋YYMM＋3 位流水係建議格式（待客人確認 Queenie 現行排號方式後可再調整）。長期報價唔直接開案；跟Job報價 Awarded 後撳「一鍵開案」，系統會派 Job No. 並將收費項目原數帶入個案向客收費。報價原檔（Word／PDF）可於列表上載存檔；客戶未喺名單入面，可先喺「開新單」頁即場新增客戶。</div>';
       }
 
@@ -7179,6 +7191,15 @@
           state.view = h;
           render();
         }
+      });
+    
+      document.addEventListener("click", function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest("[data-quote-sort]") : null;
+        if (!b) return;
+        var k = b.getAttribute("data-quote-sort");
+        if ((state.quoteSortKey || "no") === k) state.quoteSortDir = -(state.quoteSortDir || -1);
+        else { state.quoteSortKey = k; state.quoteSortDir = -1; }
+        render();
       });
     </script>
     <!-- ALPHA MASTER 系統助手 Bot -->
