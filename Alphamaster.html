@@ -2013,7 +2013,7 @@
         };
       }
       function normQuote(q) {
-        return { recordId: q.recordId || "", no: q.no || "", customerId: q.customerId || "", customer: q.customer || "", type: q.type || "", date: q.date || "", validUntil: q.validUntil || "", bizType: q.bizType || "", dir: q.dir || "", pol: q.pol || "", pod: q.pod || "", charges: q.charges || [], summary: q.summary || "", total: q.total == null ? 0 : q.total, status: q.status || "", cases: q.cases || [], caseIds: q.caseIds || [], hasFile: !!q.hasFile, fileToken: q.fileToken || "", fileExtra: q.fileExtra || "", fileName: q.fileName || "", remark: q.remark || "", creator: q.creator || "", createdAt: q.createdAt || "" };
+        return { recordId: q.recordId || "", no: q.no || "", customerId: q.customerId || "", customer: q.customer || "", type: q.type || "", date: q.date || "", validUntil: q.validUntil || "", bizType: q.bizType || "", dir: q.dir || "", pol: q.pol || "", pod: q.pod || "", charges: q.charges || [], summary: q.summary || "", total: q.total == null ? 0 : q.total, status: q.status || "", cases: q.cases || [], caseIds: q.caseIds || [], hasFile: !!q.hasFile, fileToken: q.fileToken || "", fileExtra: q.fileExtra || "", fileName: q.fileName || "", files: Array.isArray(q.files) ? q.files : [], remark: q.remark || "", creator: q.creator || "", createdAt: q.createdAt || "" };
       }
       function applyLiveData(bodies) {
         CASES = (bodies.cases.cases || []).map(normCase);
@@ -3464,7 +3464,13 @@
         };
         var rows = list.map(function (q) {
           var statusSel = '<select class="quote-status-sel" data-qid="' + esc(q.recordId) + '"' + (state.quoteBusy ? " disabled" : "") + ">" + ["草稿", "已發送", "Awarded", "Rejected"].map(function (s) { return '<option value="' + s + '"' + (q.status === s ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select>";
-          var fileCell = q.hasFile ? viewFileBtn(q.fileToken, q.fileExtra) : '<button type="button" class="btn btn-ghost" style="padding:2px 8px;font-size:12px" data-action="quote-upload-btn" data-qid="' + esc(q.recordId) + '">上載檔案</button><input type="file" class="quote-file-input" data-qid="' + esc(q.recordId) + '" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" style="display:none">';
+          var qFiles = (Array.isArray(q.files) && q.files.length) ? q.files : (q.hasFile && q.fileToken ? [{ fileName: q.fileName || "PDF", fileToken: q.fileToken, fileExtra: q.fileExtra }] : []);
+          var viewLinks = qFiles.map(function (fl, idx) {
+            var lbl = qFiles.length > 1 ? ("📄 #" + (idx + 1) + (fl.fileName ? " " + fl.fileName.slice(0, 14) : "")) : "查看原檔";
+            return '<div><a href="' + esc(fileUrlOf(fl.fileToken, fl.fileExtra)) + '" target="_blank" rel="noopener" data-file-link="1" class="preview-link" style="font-size:12px" title="' + esc(fl.fileName || "") + '">' + esc(lbl) + '</a></div>';
+          }).join("");
+          var upBtn = '<button type="button" data-action="quote-upload-btn" data-qid="' + esc(q.recordId) + '" style="margin-top:3px;padding:2px 8px;min-height:24px;font-size:11.5px;font-weight:600;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);color:var(--brand);cursor:pointer;white-space:nowrap">' + (qFiles.length ? "＋ 上載" : "上載檔案") + '</button><input type="file" class="quote-file-input" data-qid="' + esc(q.recordId) + '" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" style="display:none">';
+          var fileCell = '<div style="display:flex;flex-direction:column;gap:2px;align-items:flex-start">' + viewLinks + upBtn + '</div>';
           var caseCell = q.cases && q.cases.length ? q.cases.map(function (r) { return "<a class='ref-link mono' href='#' data-open-case='" + esc(r) + "'>" + esc(r) + "</a>"; }).join("<br>") : '<span class="muted">—</span>';
           var actCell = ((q.status === "Awarded" && q.type !== "長期報價" && !(q.cases && q.cases.length)) ? '<button type="button" class="btn" style="padding:2px 10px;font-size:12px" data-action="quote-create-case" data-qid="' + esc(q.recordId) + '">一鍵開案</button> ' : "") +
             '<button type="button" class="preview-link" style="font-size:12px;margin-right:6px" data-action="quote-edit" data-qid="' + esc(q.recordId) + '">編輯</button>' +
