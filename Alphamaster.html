@@ -2536,7 +2536,7 @@
           dashboardRemindersHtml() +
           dashboardChartsHtml() +
           dashboardReportHtml() +
-          '<h2 class="section-title">最近個案</h2>' + caseTable(recent, true) +
+          '<h2 class="section-title">最近個案</h2>' + caseTable(sortCases(CASES).slice(0, 6), true, true) +
           '<div class="footer-note">參考匯率（飛書「Exchange rate」表）：CNY = HKD ' + (FX_HKD.CNY || 1.153) + ' · USD = HKD ' + (FX_HKD.USD || 7.85) + '。個別收費行可另設匯率覆蓋。金額以飛書 Base 記錄的 TOTAL 為準；逐行金額以 2 位小數顯示，相加或與總額相差 0.01。</div>';
       }
 
@@ -5970,12 +5970,12 @@
           '</ul>');
 
         h += sec(t("⑤ 客人落單認讀（Order Intake）", "5. Order Intake (AI)"), "intake",
-          fig(t("圖 5：AI 落單認讀流程 — ①上載 WhatsApp/電郵截圖 ②Kimi AI 自動填表 ③核對後一鍵開案", "Fig 5: AI Order Intake — (1) Upload Screenshot/PDF (2) Kimi AI Auto-Extract (3) One-Click Open Case"),
+          fig(t("圖 5：AI 落單認讀流程 — ①上載 WhatsApp/電郵截圖 ②系統自動 自動填表 ③核對後一鍵開案", "Fig 5: AI Order Intake — (1) Upload Screenshot/PDF (2) 系統自動 Auto-Extract (3) One-Click Open Case"),
             '<rect x="20" y="36" width="175" height="118" rx="10" fill="#13233b" stroke="#38bdf8" stroke-dasharray="5 4"/>' +
             '<text x="107" y="88" text-anchor="middle" font-size="22">📎</text><text x="107" y="114" text-anchor="middle" font-size="10.5" fill="#7dd3fc">上載落單圖 / PDF</text>' + badge(26, 40, "1") +
             '<text x="215" y="100" font-size="18" fill="#60a5fa">→</text>' +
             '<rect x="242" y="36" width="175" height="118" rx="10" fill="#111f36" stroke="#334155"/>' +
-            '<text x="330" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#34d399">Kimi AI 辨識中</text>' +
+            '<text x="330" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#34d399">系統自動 辨識中</text>' +
             '<text x="330" y="96" text-anchor="middle" font-size="9.5" fill="#cbd5e1">Shipper / POL / POD</text><text x="330" y="114" text-anchor="middle" font-size="9.5" fill="#cbd5e1">PCS / Weight (1-2m)</text>' + badge(248, 40, "2") +
             '<text x="437" y="100" font-size="18" fill="#60a5fa">→</text>' +
             '<rect x="464" y="36" width="156" height="118" rx="10" fill="#13233b" stroke="#10b981"/>' +
@@ -5983,7 +5983,7 @@
             '<rect x="492" y="102" width="100" height="26" rx="6" fill="#10b981"/><text x="542" y="119" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">按「開案」✓</text>' + badge(470, 40, "3")
           ) +
           '<ul style="margin:0;padding-left:20px;line-height:1.75">' +
-          '<li>' + t("上載客戶 WhatsApp / WeChat / 電郵落單截圖或 PDF，飛書 Kimi AI 會於約 1–2 分鐘內自動辨識各欄位。", "Upload customer order screenshots or PDFs from WhatsApp/WeChat/email; Feishu Kimi AI extracts all fields in ~1–2 minutes.") + '</li>' +
+          '<li>' + t("上載客戶 WhatsApp / WeChat / 電郵落單截圖或 PDF，系統 會於約 1–2 分鐘內自動辨識各欄位。", "Upload customer order screenshots or PDFs from WhatsApp/WeChat/email; the system extracts all fields in ~1–2 minutes.") + '</li>' +
           '<li>' + t("核對無誤後按「開案」，飛書自動化即自動建立個案（狀態固定「客人已下單」）並寫回連結。如需刪除已連結個案，須先在飛書將該認讀行翻回「待核對」。", "Review the extracted fields and click Open Case to auto-create and link the case (status: Customer Ordered). Before deleting a linked case in Feishu, flip its intake row back to Pending Review first.") + '</li>' +
           '</ul>');
 
@@ -6789,7 +6789,7 @@
           { k: ["報價", "quotation", "長期報價", "edit"], nav: "quotations", ans: "<strong>報價管理（Quotations）：</strong><br>• 支援「跟Job報價」及「長期報價（有效期內可重複開多宗新單）」。<br>• 每行右側可按 <strong>Edit / 編輯</strong> 修改收費同內容，或按 <strong>Email</strong> 透過 Gmail / 本機郵箱 / 系統寄出。" },
           { k: ["毛利", "報表", "excel", "csv", "業績", "dashboard", "總覽"], nav: "dashboard", ans: "<strong>月度業績與毛利報表：</strong><br>喺「總覽 (Dashboard)」可按月份、日期區間、客戶同業務類型篩選營業額、成本、毛利及毛利率，按「匯出報表 CSV (Excel)」即可直接用 Excel 開啟對數。" },
           { k: ["supplier invoice check", "外判發票", "核對", "漏開票", "對單"], nav: "suppliercheck", ans: "<strong>外判發票核對（Supplier Invoice Check）點用：</strong><br>1. 點左側「外判發票核對」。<br>2. 輸入供應商發票上嘅 <strong>HAWB / HBL 號碼</strong>（如果個案冇填 HAWB/HBL，系統會自動改用 <strong>MAWB / MBL</strong> 配對）。<br>3. 按「核對」即時配對返對應個案，並檢查有冇<strong>漏向客人開票</strong>！" },
-          { k: ["order intake", "落單認讀", "ai", "截圖", "ocr"], nav: "intake", ans: "<strong>客人落單認讀（Order Intake AI）點用：</strong><br>1. 點左側「落單認讀」→ 上載客戶 WhatsApp / WeChat / 電郵落單截圖或 PDF。<br>2. 飛書 Kimi AI 會喺 1–2 分鐘內自動辨識 Shipper、航線、件數同重量。<br>3. 核對無誤後按「開案」，飛書即自動建立個案並連結。" },
+          { k: ["order intake", "落單認讀", "ai", "截圖", "ocr"], nav: "intake", ans: "<strong>客人落單認讀（Order Intake AI）點用：</strong><br>1. 點左側「落單認讀」→ 上載客戶 WhatsApp / WeChat / 電郵落單截圖或 PDF。<br>2. 系統 會喺 1–2 分鐘內自動辨識 Shipper、航線、件數同重量。<br>3. 核對無誤後按「開案」，飛書即自動建立個案並連結。" },
           { k: ["charge items", "收費項目", "標準費率", "費率", "匯率", "fx"], nav: "charges", ans: "<strong>收費項目與標準費率（Charge Items）：</strong><br>可按空運／海運進出口篩選 31 項標準收費，直接行內修改單價、貨幣、單位及生效日期；左下角亦長期顯示最新參考匯率（USD / CNY）。" },
           { k: ["customers", "客戶管理", "客戶", "匯入"], nav: "customers", ans: "<strong>客戶管理（Customers）：</strong><br>支援即時搜尋、新增、行內編輯客戶資料，並可一鍵「匯出 CSV 備份」、「下載範本」及「批次匯入 CSV 客戶名單」。" },
           { k: ["suppliers", "供應商", "應付", "ap"], nav: "suppliers", ans: "<strong>供應商與應付帳款（Suppliers & AP）：</strong><br>集中管理航空、船公司、報關及拖車供應商，自動彙整全部供應商發票嘅應付總額、未付與已付金額，並支援一鍵匯出「應付對帳表 CSV (Excel)」。" },
