@@ -4706,22 +4706,33 @@
             };
             if (rate !== "") body.rate = rate;
             if (state.dataMode === "live") {
-              state.chargeEditBusy = true;
+              var prevCh = Object.assign({}, ch);
+              ch.name = body.name; ch.cat = body.cat; ch.curr = body.curr;
+              ch.price = body.price; ch.unit = body.unit; ch.qty = body.qty;
+              if (rate !== "") ch.rate = rate;
+              var effR = (Number(ch.rate) > 0) ? Number(ch.rate) : (FX_HKD[ch.curr] || 1);
+              ch.amount = Math.round((Number(ch.price) || 0) * (Number(ch.qty) || 0) * effR * 100) / 100;
+              recalcCaseTotalsLocal(state.detailRef);
+              state.editChargeId = "";
+              state.chargeEditBusy = false;
               state.chargeEditErr = "";
+              state.chargeNotice = { ref: state.detailRef, msg: "⚡ 收費與金額已即時更新（背景同步飛書中…）" };
               render();
               apiJson("/api/charges/" + encodeURIComponent(rid), "PATCH", body).then(function (r) {
-                state.chargeEditBusy = false;
                 if (!r.body || !r.body.ok) {
-                  state.chargeEditErr = apiErrorText(r, "未知錯誤");
+                  Object.assign(ch, prevCh);
+                  recalcCaseTotalsLocal(state.detailRef);
+                  state.chargeNotice = { ref: state.detailRef, error: "更新收費失敗，已還原：" + apiErrorText(r, "未知錯誤") };
                   render();
                   return;
                 }
-                state.editChargeId = "";
-                state.chargeNotice = { ref: state.detailRef, msg: "收費已更新並寫入飛書；金額由飛書公式重計，約半分鐘後自動更新。" };
+                state.chargeNotice = { ref: state.detailRef, msg: "✓ 收費與匯率已同步寫入飛書。" };
+                render();
                 refreshLive();
               }).catch(function (e) {
-                state.chargeEditBusy = false;
-                state.chargeEditErr = e && e.message ? e.message : "連線失敗";
+                Object.assign(ch, prevCh);
+                recalcCaseTotalsLocal(state.detailRef);
+                state.chargeNotice = { ref: state.detailRef, error: "更新收費失敗，已還原：" + (e && e.message ? e.message : "連線失敗") };
                 render();
               });
               return;
