@@ -3025,8 +3025,12 @@
             (!blBusyHere && bln ? (bln.error
               ? '<div class="alert-box" style="margin-bottom:12px"><span aria-hidden="true">⚠</span><span>' + tt("生成提單失敗：", "Generate B/L failed: ") + esc(bln.error) + '</span></div>'
               : '<div class="gen-notice" style="margin-bottom:12px"><strong>✓ ' + esc(bln.msg) + '</strong></div>') : '') +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
             '<button class="btn" type="button" data-gen-bl="' + esc(c.recordId) + '" data-gen-bl-ref="' + esc(c.ref) + '"' + (blBusyHere ? ' disabled' : '') + '>' +
-            (blBusyHere ? tt("⏳ 正在更新並生成提單…", "⏳ Generating B/L…") : (isAlreadyBl ? tt("重新觸發生成提單", "Re-trigger Generate B/L") : tt("生成提單", "Generate B/L"))) + "</button></div>";
+            (blBusyHere ? tt("⏳ 正在更新並生成提單…", "⏳ Generating B/L…") : (isAlreadyBl ? tt("重新觸發生成提單", "Re-trigger Generate B/L") : tt("生成提單", "Generate B/L"))) + "</button>" +
+            '<button class="btn ghost" type="button" data-email-bl="' + esc(c.ref) + '">📧 ' + tt("電郵發送 B/L", "Email B/L") + '</button>' +
+            '<button class="btn ghost" type="button" data-copy-wa-bl="' + esc(c.ref) + '">💬 ' + tt("複製 WhatsApp", "Copy WhatsApp") + '</button>' +
+            '</div></div>';
         }
 
         h += '<h2 class="section-title">發票</h2>';
@@ -3040,7 +3044,9 @@
           h += '<div class="table-wrap"><table class="data"><thead><tr><th>預覽 / Invoice No.</th><th>類別</th><th>日期</th><th style="text-align:right">金額</th><th>付款狀態</th></tr></thead><tbody>' +
             invs.map(function (i) {
               var gi = INVOICES.indexOf(i);
-              return "<tr><td data-label='預覽 / Invoice No.'><div class='doc-cell'>" + invoiceThumbHtml(i, gi) + "<div class='doc-meta'><div class='mono'>" + esc(i.no) + "</div>" + invoiceViewLink(i, gi) + "</div></div></td><td data-label='類別'>" + esc(i.cat) + "</td><td data-label='日期'>" + fmtDate(i.date) + (i.creator ? "<div class='muted small'>建立者：" + esc(i.creator) + "</div>" : "") + "</td><td data-label='金額' class='num'>" + esc(i.curr) + " " + fmt(i.total) + "</td><td data-label='付款狀態'>" + payCellHtml(i) + "</td></tr>";
+              return "<tr><td data-label='預覽 / Invoice No.'><div class='doc-cell'>" + invoiceThumbHtml(i, gi) + "<div class='doc-meta'><div class='mono'>" + esc(i.no) + "</div>" + invoiceViewLink(i, gi) +
+                (i.cat === "客人發票" ? " <button type='button' class='preview-link' style='margin-left:8px' data-email-inv='" + esc(i.recordId) + "'>📧 " + tt("電郵", "Email") + "</button> <button type='button' class='preview-link' style='margin-left:8px' data-copy-wa-inv='" + esc(i.recordId) + "'>💬 WhatsApp</button>" : "") +
+                "</div></div></td><td data-label='類別'>" + esc(i.cat) + "</td><td data-label='日期'>" + fmtDate(i.date) + (i.creator ? "<div class='muted small'>建立者：" + esc(i.creator) + "</div>" : "") + "</td><td data-label='金額' class='num'>" + esc(i.curr) + " " + fmt(i.total) + "</td><td data-label='付款狀態'>" + payCellHtml(i) + "</td></tr>";
             }).join("") + "</tbody></table></div>";
         } else {
           h += '<div class="note-box">本案暫無發票記錄。</div>';
@@ -5537,7 +5543,7 @@
       document.addEventListener("click", function (ev) {
         if (ev.target && ev.target.id === "preview-overlay") { closePreview(); return; }
         if (ev.target && ev.target.closest && ev.target.closest("[data-file-link]")) return;
-        var t = ev.target.closest("[data-nav],[data-nav-go],[data-open-case],[data-clone-case],[data-copy-wa],[data-toggle-lock],[data-email-quote],[data-email-inv],[data-email-stmt],[data-seg],[data-newtype],[data-open-intake],[data-ai-demo],[data-ai-reset],[data-ai-open],[data-reset-triggers],[data-preview-doc],[data-preview-invoice],[data-close-preview],[data-check-bill],[data-clear-supplier],[data-notice-refresh],[data-del-charge],[data-gen-bl],[data-gen-invoice],[data-action]");
+        var t = ev.target.closest("[data-nav],[data-nav-go],[data-open-case],[data-clone-case],[data-copy-wa],[data-copy-wa-bl],[data-copy-wa-inv],[data-toggle-lock],[data-email-quote],[data-email-inv],[data-email-bl],[data-email-stmt],[data-seg],[data-newtype],[data-open-intake],[data-ai-demo],[data-ai-reset],[data-ai-open],[data-reset-triggers],[data-preview-doc],[data-preview-invoice],[data-close-preview],[data-check-bill],[data-clear-supplier],[data-notice-refresh],[data-del-charge],[data-gen-bl],[data-gen-invoice],[data-action]");
         if (!t) return;
         if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "toggle-charge-card") { state.chargeCardOpen = !state.chargeCardOpen; render(); }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "toggle-pay") { togglePay(t.getAttribute("data-invoice-id"), t.getAttribute("data-next-pay")); }
@@ -5706,6 +5712,76 @@
                 (qUrl ? "\nQuotation PDF: " + qUrl + "\n" : "") +
                 "\nPlease let us know if you would like to proceed.\n\nBest regards,\nALPHA MASTER LOGISTICS LIMITED\nTel: (852) 3500 7163"
             });
+          }
+        }
+        else if (t.hasAttribute("data-email-bl")) {
+          var bRefE = t.getAttribute("data-email-bl");
+          var bcE = findCase(bRefE);
+          if (bcE) {
+            var blFiles = (bcE.files || []).filter(function (f) {
+              var k = String(f.key || f.label || f.fileName || "").toUpperCase();
+              return k.indexOf("BL") >= 0 || k.indexOf("AWB") >= 0 || k.indexOf("提單") >= 0 || k.indexOf("HBL") >= 0 || k.indexOf("HAWB") >= 0 || k.indexOf("MAWB") >= 0;
+            });
+            var fB = blFiles[0] || null;
+            var blUrls = blFiles.map(function (f) { return (f.label || f.fileName || "B/L") + ": " + fileUrlOf(f.fileToken, f.fileExtra); }).join("\n");
+            var routeB = [bcE.pol, bcE.pod].filter(Boolean).join(" → ");
+            var blNoStr = [bcE.mawb ? "MAWB: " + bcE.mawb : "", bcE.hawb ? "HAWB: " + bcE.hawb : "", bcE.booking ? "Booking: " + bcE.booking : ""].filter(Boolean).join(" | ");
+            openEmailModal({
+              kind: "bl", kindLabelZh: "提單 (B/L)", kindLabelEn: "Bill of Lading (B/L)", ref: bcE.ref, customer: bcE.shipper || "",
+              pdfUrl: fB ? fileUrlOf(fB.fileToken, fB.fileExtra) : "", fileToken: fB ? fB.fileToken : "", fileExtra: fB ? fB.fileExtra : "", fileName: (fB && fB.fileName) || (bcE.ref + "_BL.pdf"),
+              subject: "B/L — " + bcE.ref + " — ALPHA MASTER LOGISTICS LIMITED",
+              body: "Dear " + (bcE.shipper || "Customer") + ",\n\nPlease find the Bill of Lading (B/L) details for shipment " + bcE.ref + ".\n" +
+                (routeB ? "Route: " + routeB + "\n" : "") +
+                (bcE.etd ? "ETD: " + bcE.etd + "\n" : "") +
+                (blNoStr ? blNoStr + "\n" : "") +
+                (blUrls ? "\n" + blUrls + "\n" : "") +
+                "\nBest regards,\nALPHA MASTER LOGISTICS LIMITED\nTel: (852) 3500 7163"
+            });
+          }
+        }
+        else if (t.hasAttribute("data-copy-wa-bl")) {
+          var bRefW = t.getAttribute("data-copy-wa-bl");
+          var bcW = findCase(bRefW);
+          if (bcW) {
+            var blFilesW = (bcW.files || []).filter(function (f) {
+              var k = String(f.key || f.label || f.fileName || "").toUpperCase();
+              return k.indexOf("BL") >= 0 || k.indexOf("AWB") >= 0 || k.indexOf("提單") >= 0 || k.indexOf("HBL") >= 0 || k.indexOf("HAWB") >= 0 || k.indexOf("MAWB") >= 0;
+            });
+            var linesB = ["【ALPHA MASTER 提單通知 / B/L】", "Ref: " + bcW.ref];
+            if (bcW.shipper) linesB.push("Customer: " + bcW.shipper);
+            var routeW = [bcW.pol, bcW.pod].filter(Boolean).join(" → ");
+            if (routeW) linesB.push("Route: " + routeW);
+            if (bcW.etd) linesB.push("ETD: " + bcW.etd);
+            if (bcW.mawb) linesB.push("MAWB: " + bcW.mawb);
+            if (bcW.hawb) linesB.push("HAWB: " + bcW.hawb);
+            if (bcW.booking) linesB.push("Booking: " + bcW.booking);
+            blFilesW.forEach(function (f) { linesB.push((f.label || "B/L PDF") + ": " + fileUrlOf(f.fileToken, f.fileExtra)); });
+            var txtB = linesB.join("\n");
+            var doneB = function () { var orig = t.textContent; t.textContent = "✓ " + tt("已複製", "Copied"); setTimeout(function () { t.textContent = orig; }, 2000); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txtB).then(doneB).catch(function () { prompt("Copy WhatsApp:", txtB); });
+            else prompt("Copy WhatsApp:", txtB);
+          }
+        }
+        else if (t.hasAttribute("data-copy-wa-inv")) {
+          var iidW = t.getAttribute("data-copy-wa-inv");
+          var iW = INVOICES.filter(function (x) { return x.recordId === iidW; })[0];
+          if (iW) {
+            var gcW = findCase(iW.case);
+            var fW = invoiceFileOf(iW);
+            var iUrlW = fW ? fileUrlOf(fW.token, fW.extra) : "";
+            var linesI = [
+              "【ALPHA MASTER 發票通知 / Invoice】",
+              "Invoice No.: " + iW.no,
+              "Ref: " + iW.case,
+              "Amount: " + iW.curr + " " + fmt(iW.total)
+            ];
+            if (gcW && gcW.shipper) linesI.splice(1, 0, "Customer: " + gcW.shipper);
+            if (iUrlW) linesI.push("Invoice PDF: " + iUrlW);
+            linesI.push("Bank: HSBC 819-860339-838 | FPS ID: 123526022");
+            var txtI = linesI.join("\n");
+            var doneI = function () { var orig = t.textContent; t.textContent = "✓ " + tt("已複製", "Copied"); setTimeout(function () { t.textContent = orig; }, 2000); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txtI).then(doneI).catch(function () { prompt("Copy WhatsApp:", txtI); });
+            else prompt("Copy WhatsApp:", txtI);
           }
         }
         else if (t.hasAttribute("data-email-inv")) {
