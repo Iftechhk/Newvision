@@ -3019,18 +3019,38 @@
           var isAlreadyBl = c.status === "生成提單";
           var bln = state.blNotice && state.blNotice.ref === c.ref ? state.blNotice : null;
           var blBusyHere = state.blBusy && state.blBusyRef === c.ref;
-          h += '<div class="card" style="margin-top:14px"><h2 class="section-title">' + tt("生成提單 (B/L)", "Generate B/L") + '</h2>' +
-            '<p class="small muted" style="margin:0 0 12px">' + tt("一按將個案狀態轉為「生成提單」，即時觸發飛書自動化生成 " + blDocLabel + " 提單檔案（" + c.type + " · " + (c.dir || "出口") + "）。", "One-click sets Case Status to Generating B/L and triggers Feishu Automation to generate " + blDocLabel + " (" + trText(c.type) + " · " + trText(c.dir || "出口") + ").") + '</p>' +
-            (blBusyHere ? '<div class="gen-notice" style="margin-bottom:12px"><strong>⏳ ' + tt("正在同步更新飛書並觸發生成提單，請稍候（完成前請勿按其他按鈕）…", "Updating Feishu & triggering B/L generation, please wait...") + '</strong></div>' : '') +
-            (!blBusyHere && bln ? (bln.error
+          var blFilesList = (c.files || []).filter(function (f) {
+            var k = String(f.key || f.label || f.fileName || "").toUpperCase();
+            return k.indexOf("BL") >= 0 || k.indexOf("AWB") >= 0 || k.indexOf("提單") >= 0 || k.indexOf("HBL") >= 0 || k.indexOf("HAWB") >= 0 || k.indexOf("MAWB") >= 0;
+          });
+          var blRoute = [c.pol, c.pod].filter(Boolean).join(" → ") || "—";
+          h += '<h2 class="section-title">' + tt("提單 (B/L)", "Bill of Lading (B/L)") + '</h2>';
+          if (blBusyHere) {
+            h += '<div class="gen-notice" style="margin-bottom:12px"><strong>⏳ ' + tt("正在同步更新飛書並觸發生成提單，請稍候（完成前請勿按其他按鈕）…", "Updating Feishu & triggering B/L generation, please wait...") + '</strong></div>';
+          } else if (bln) {
+            h += bln.error
               ? '<div class="alert-box" style="margin-bottom:12px"><span aria-hidden="true">⚠</span><span>' + tt("生成提單失敗：", "Generate B/L failed: ") + esc(bln.error) + '</span></div>'
-              : '<div class="gen-notice" style="margin-bottom:12px"><strong>✓ ' + esc(bln.msg) + '</strong></div>') : '') +
-            '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
-            '<button class="btn" type="button" data-gen-bl="' + esc(c.recordId) + '" data-gen-bl-ref="' + esc(c.ref) + '"' + (blBusyHere ? ' disabled' : '') + '>' +
-            (blBusyHere ? tt("⏳ 正在更新並生成提單…", "⏳ Generating B/L…") : (isAlreadyBl ? tt("重新觸發生成提單", "Re-trigger Generate B/L") : tt("生成提單", "Generate B/L"))) + "</button>" +
-            '<button class="btn ghost" type="button" data-email-bl="' + esc(c.ref) + '">📧 ' + tt("電郵發送 B/L", "Email B/L") + '</button>' +
-            '<button class="btn ghost" type="button" data-copy-wa-bl="' + esc(c.ref) + '">💬 ' + tt("複製 WhatsApp", "Copy WhatsApp") + '</button>' +
-            '</div></div>';
+              : '<div class="gen-notice" style="margin-bottom:12px"><strong>✓ ' + esc(bln.msg) + '</strong></div>';
+          }
+          if (blFilesList.length) {
+            h += '<div class="table-wrap"><table class="data"><thead><tr><th>' + tt("預覽 / 提單檔案", "Preview / B/L File") + '</th><th>' + tt("類別", "Category") + '</th><th>' + tt("航線 / ETD", "Route / ETD") + '</th><th>' + tt("狀態", "Status") + '</th></tr></thead><tbody>' +
+              blFilesList.map(function (bf) {
+                var bTitle = bf.fileName || bf.label || c.ref;
+                return "<tr><td data-label='預覽 / 提單檔案'><div class='doc-cell'><div class='doc-thumb' style='display:flex;align-items:center;justify-content:center;font-size:20px;background:#f1f5f9;border-radius:8px;width:44px;height:52px;flex-shrink:0'>📄</div><div class='doc-meta'><div class='mono'>" + escRaw(bTitle) + "</div>" +
+                  viewFileBtn(bf.fileToken, bf.fileExtra) +
+                  " <button type='button' class='preview-link' style='margin-left:8px' data-email-bl='" + esc(c.ref) + "'>📧 " + tt("電郵", "Email") + "</button>" +
+                  " <button type='button' class='preview-link' style='margin-left:8px' data-copy-wa-bl='" + esc(c.ref) + "'>💬 WhatsApp</button>" +
+                  "</div></div></td>" +
+                  "<td data-label='類別'>" + esc(bf.label || blDocLabel) + "</td>" +
+                  "<td data-label='航線 / ETD'>" + esc(blRoute) + (c.etd ? "<div class='muted small'>ETD: " + fmtDate(c.etd) + "</div>" : "") + "</td>" +
+                  "<td data-label='狀態'><span class='badge green'>" + tt("已生成", "Generated") + "</span> <button class='btn ghost' style='padding:4px 10px;font-size:12px;margin-left:6px' type='button' data-gen-bl='" + esc(c.recordId) + "' data-gen-bl-ref='" + esc(c.ref) + "'" + (blBusyHere ? " disabled" : "") + ">" + (blBusyHere ? "⏳…" : tt("重新生成", "Re-generate")) + "</button></td></tr>";
+              }).join("") + "</tbody></table></div>";
+          } else {
+            h += '<div class="card" style="margin-top:8px">' +
+              '<p class="small muted" style="margin:0 0 12px">' + tt("一按將個案狀態轉為「生成提單」，即時觸發飛書自動化生成 " + blDocLabel + " 提單檔案（" + c.type + " · " + (c.dir || "出口") + "）。", "One-click sets Case Status to Generating B/L and triggers Feishu Automation to generate " + blDocLabel + " (" + trText(c.type) + " · " + trText(c.dir || "出口") + ").") + '</p>' +
+              '<button class="btn" type="button" data-gen-bl="' + esc(c.recordId) + '" data-gen-bl-ref="' + esc(c.ref) + '"' + (blBusyHere ? ' disabled' : '') + '>' +
+              (blBusyHere ? tt("⏳ 正在更新並生成提單…", "⏳ Generating B/L…") : (isAlreadyBl ? tt("重新觸發生成提單", "Re-trigger Generate B/L") : tt("生成提單 (Generate B/L)", "Generate B/L"))) + "</button></div>";
+          }
         }
 
         h += '<h2 class="section-title">發票</h2>';
