@@ -3496,7 +3496,11 @@
           '<div class="field"><label for="qf-pol">POL</label><input id="qf-pol" type="text" list="qf-portlist"></div>' +
           '<div class="field"><label for="qf-pod">POD</label><input id="qf-pod" type="text" list="qf-portlist"></div>' +
           '<div class="field"><label for="qf-date">報價日期</label><input id="qf-date" type="date" value="' + todayStr + '"></div>' +
-          '<div class="field"><label for="qf-valid">有效期至</label><input id="qf-valid" type="date"></div>' +
+          '<div class="field"><label for="qf-valid" style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><span>有效期至</span><span style="display:inline-flex;gap:4px">' +
+          '<button type="button" data-qf-valid-add="1m" style="padding:1px 7px;min-height:22px;font-size:11px;border-radius:99px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--brand);cursor:pointer;font-weight:600">+1個月</button>' +
+          '<button type="button" data-qf-valid-add="3m" style="padding:1px 7px;min-height:22px;font-size:11px;border-radius:99px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--brand);cursor:pointer;font-weight:600">+3個月</button>' +
+          '<button type="button" data-qf-valid-add="1y" style="padding:1px 7px;min-height:22px;font-size:11px;border-radius:99px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--brand);cursor:pointer;font-weight:600">+1年</button>' +
+          '</span></label><input id="qf-valid" type="date"></div>' +
           "</div>" +
           '<div id="qf-addcust" class="note-box" style="display:none; margin-bottom:16px">' +
           '<div class="form-grid">' +
@@ -7202,6 +7206,22 @@
         if ((state.quoteSortKey || "no") === k) state.quoteSortDir = -(state.quoteSortDir || -1);
         else { state.quoteSortKey = k; state.quoteSortDir = -1; }
         render();
+      });
+    
+      document.addEventListener("click", function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest("[data-qf-valid-add]") : null;
+        if (!btn) return;
+        var mode = btn.getAttribute("data-qf-valid-add");
+        var dEl = document.getElementById("qf-date");
+        var vEl = document.getElementById("qf-valid");
+        if (!vEl) return;
+        var base = (dEl && dEl.value) ? new Date(dEl.value + "T00:00:00") : new Date();
+        if (isNaN(base.getTime())) base = new Date();
+        if (mode === "1m") base.setMonth(base.getMonth() + 1);
+        else if (mode === "3m") base.setMonth(base.getMonth() + 3);
+        else if (mode === "1y") base.setFullYear(base.getFullYear() + 1);
+        var y = base.getFullYear(), m = String(base.getMonth() + 1).padStart(2, "0"), d = String(base.getDate()).padStart(2, "0");
+        vEl.value = y + "-" + m + "-" + d;
       });
     </script>
     <!-- ALPHA MASTER 系統助手 Bot -->
