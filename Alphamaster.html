@@ -4633,24 +4633,29 @@
             var nm = gv("cust-e-name");
             if (!nm) { alert(trText("公司名稱唔可以留空")); return; }
             if (state.dataMode !== "live") { alert(trText("參考版未能寫入飛書，請喺正式版再新增客戶")); return; }
-            state.custEditBusy = true;
-            custSaveEdit.disabled = true;
-            apiJson("/api/customers/" + encodeURIComponent(id), "PATCH", { name: nm, contact: gv("cust-e-contact"), phone: gv("cust-e-phone"), email: gv("cust-e-email"), address: gv("cust-e-address") }).then(function (r) {
-              state.custEditBusy = false;
+            var cPayload = { name: nm, contact: gv("cust-e-contact"), phone: gv("cust-e-phone"), email: gv("cust-e-email"), address: gv("cust-e-address") };
+            var cIdx = -1, prevCust = null;
+            CUSTOMERS.forEach(function (x, i) { if (x.recordId === id) { cIdx = i; prevCust = Object.assign({}, x); } });
+            if (cIdx >= 0) {
+              CUSTOMERS[cIdx] = Object.assign({}, CUSTOMERS[cIdx], cPayload);
+            }
+            state.custEditBusy = false;
+            state.editCustId = "";
+            render();
+            apiJson("/api/customers/" + encodeURIComponent(id), "PATCH", cPayload).then(function (r) {
               if (r.status === 200 && r.body && r.body.ok && r.body.customer) {
                 var nc = r.body.customer;
                 var mapped = { recordId: nc.recordId || "", code: nc.code || "", name: nc.name || "", address: nc.address || "", contact: nc.contact || "", phone: nc.phone || "", email: nc.email || "" };
                 CUSTOMERS.forEach(function (x, i) { if (x.recordId === mapped.recordId) CUSTOMERS[i] = mapped; });
-                state.editCustId = "";
                 render();
               } else {
-                custSaveEdit.disabled = false;
-                alert(trText(r.body && r.body.error === "customer_name_exists" ? "已有同名客戶" : "更新失敗：" + apiErrorText(r, "未知錯誤")));
+                if (cIdx >= 0 && prevCust) CUSTOMERS[cIdx] = prevCust;
                 render();
+                alert(trText(r.body && r.body.error === "customer_name_exists" ? "已有同名客戶" : "更新失敗：" + apiErrorText(r, "未知錯誤")));
               }
             }).catch(function (e) {
-              state.custEditBusy = false;
-              custSaveEdit.disabled = false;
+              if (cIdx >= 0 && prevCust) CUSTOMERS[cIdx] = prevCust;
+              render();
               alert(trText("更新失敗：" + (e && e.message ? e.message : "連線失敗")));
             });
           });
@@ -4690,52 +4695,67 @@
             if (body.chargeable !== "" && !isFinite(body.chargeable)) { alert(trText("件數／重量必須係數字")); return; }
             if (state.dataMode === "live") {
               if (!c3.recordId) { render(); return; }
-              state.caseEditBusy = true;
+              var prevCase = Object.assign({}, c3);
+              c3.shipper = body.shipper; c3.consignee = body.consignee; c3.notify = body.notify;
+              c3.pol = body.pol; c3.pod = body.pod; c3.finalDest = body.final;
+              c3.flight = body.flight; c3.etd = body.etd; c3.eta = body.eta;
+              c3.pcs = body.pcs === "" ? null : body.pcs; c3.gross = body.gross === "" ? null : body.gross;
+              c3.chargeable = body.chargeable === "" ? null : body.chargeable;
+              c3.mawb = body.mawb; c3.hawb = body.hawb; c3.booking = body.booking;
+              c3.container = body.container; c3.desc = body.desc;
+              DOCGEN = deriveDocGen();
+              state.caseEditBusy = false;
               state.caseEditErr = "";
+              state.editCaseRef = "";
+              var syncKg = (Number(body.chargeable) > 0)
+                ? Number(body.chargeable)
+                : ((Number(body.gross) > 0) ? Number(body.gross) : 0);
+              var kgRows = [];
+              if (syncKg > 0 && !isCaseLocked(c3)) {
+                kgRows = CHARGES.filter(function (ch) {
+                  var u = String(ch.unit || "").trim().toUpperCase();
+                  return ch.case === c3.ref && (u === "KG" || u === "KGS") && Number(ch.qty) !== syncKg;
+                });
+                if (kgRows.length) {
+                  kgRows.forEach(function (ch) {
+                    ch.qty = syncKg;
+                    var eff = (ch.rate && ch.rate > 0) ? ch.rate : (FX_HKD[ch.curr] || 1);
+                    ch.amount = Math.round((Number(ch.price) || 0) * syncKg * eff * 100) / 100;
+                  });
+                  recalcCaseTotalsLocal(c3.ref);
+                  state.chargeNotice = { ref: c3.ref, msg: "⚡ 資料與 " + kgRows.length + " 項 KG 收費已即時更新（背景同步飛書中…）" };
+                }
+              }
               render();
               apiJson("/api/cases/" + encodeURIComponent(c3.recordId), "PATCH", body).then(function (r) {
-                state.caseEditBusy = false;
                 if (!r.body || !r.body.ok || !r.body.case) {
-                  state.caseEditErr = apiErrorText(r, "未知錯誤");
+                  Object.assign(c3, prevCase);
+                  DOCGEN = deriveDocGen();
                   render();
+                  alert(trText("更新個案失敗：" + apiErrorText(r, "未知錯誤")));
                   return;
                 }
                 var updated = normCase(r.body.case);
                 var idx = CASES.indexOf(c3);
                 if (idx >= 0) CASES[idx] = updated;
                 DOCGEN = deriveDocGen();
-                state.editCaseRef = "";
                 state.detailRef = updated.ref;
-                var syncKg = (Number(body.chargeable) > 0)
-                  ? Number(body.chargeable)
-                  : ((Number(body.gross) > 0) ? Number(body.gross) : 0);
-                if (syncKg > 0 && !isCaseLocked(updated)) {
-                  var kgRows = CHARGES.filter(function (ch) {
-                    var u = String(ch.unit || "").trim().toUpperCase();
-                    return ch.case === updated.ref && (u === "KG" || u === "KGS") && Number(ch.qty) !== syncKg;
+                if (kgRows.length) {
+                  Promise.all(kgRows.map(function (ch) {
+                    return apiJson("/api/charges/" + encodeURIComponent(ch.recordId), "PATCH", { qty: syncKg }).catch(function () { return null; });
+                  })).then(function () {
+                    state.chargeNotice = { ref: updated.ref, msg: "✓ 資料與 " + kgRows.length + " 項 KG 收費（" + syncKg + " KG）已同步寫入飛書。" };
+                    render();
+                    refreshLive();
                   });
-                  if (kgRows.length) {
-                    kgRows.forEach(function (ch) {
-                      ch.qty = syncKg;
-                      var eff = (ch.rate && ch.rate > 0) ? ch.rate : (FX_HKD[ch.curr] || 1);
-                      ch.amount = Math.round((Number(ch.price) || 0) * syncKg * eff * 100) / 100;
-                    });
-                    recalcCaseTotalsLocal(updated.ref);
-                    state.chargeNotice = { ref: updated.ref, msg: "⚡ 已按重量自動將 " + kgRows.length + " 項 KG 收費數量更新為 " + syncKg + " KG（正同步寫入飛書…）" };
-                    Promise.all(kgRows.map(function (ch) {
-                      return apiJson("/api/charges/" + encodeURIComponent(ch.recordId), "PATCH", { qty: syncKg }).catch(function () { return null; });
-                    })).then(function () {
-                      state.chargeNotice = { ref: updated.ref, msg: "✓ 已按重量自動更新 " + kgRows.length + " 項 KG 收費為 " + syncKg + " KG 並同步寫入飛書。" };
-                      render();
-                      refreshLive();
-                    });
-                  }
+                } else {
+                  render();
                 }
-                render();
               }).catch(function (e) {
-                state.caseEditBusy = false;
-                state.caseEditErr = e && e.message ? e.message : "連線失敗";
+                Object.assign(c3, prevCase);
+                DOCGEN = deriveDocGen();
                 render();
+                alert(trText("更新個案失敗：" + (e && e.message ? e.message : "連線失敗")));
               });
               return;
             }
@@ -4890,22 +4910,26 @@
               effectiveDate: date
             };
             if (state.dataMode === "live") {
-              state.rateEditBusy = true;
+              var prevRr = Object.assign({}, rr);
+              rr.name = body.name; rr.type = body.type; rr.curr = body.curr;
+              rr.price = body.price; rr.unit = body.unit;
+              if (date) rr.effectiveDate = date;
+              state.rateEditBusy = false;
               state.rateEditErr = "";
+              state.editRateId = "";
               render();
               apiJson("/api/rates/" + encodeURIComponent(rid), "PATCH", body).then(function (r) {
-                state.rateEditBusy = false;
                 if (!r.body || !r.body.ok) {
-                  state.rateEditErr = apiErrorText(r, "未知錯誤");
+                  Object.assign(rr, prevRr);
                   render();
+                  alert(trText("更新標準收費失敗：" + apiErrorText(r, "未知錯誤")));
                   return;
                 }
-                state.editRateId = "";
                 refreshLive();
               }).catch(function (e) {
-                state.rateEditBusy = false;
-                state.rateEditErr = e && e.message ? e.message : "連線失敗";
+                Object.assign(rr, prevRr);
                 render();
+                alert(trText("更新標準收費失敗：" + (e && e.message ? e.message : "連線失敗")));
               });
               return;
             }
@@ -4922,19 +4946,28 @@
         }
         document.querySelectorAll(".quote-status-sel").forEach(function (sel) {
           sel.addEventListener("change", function () {
-            if (state.quoteBusy) return;
-            state.quoteBusy = true;
-            apiJson("/api/quotations/" + encodeURIComponent(sel.getAttribute("data-qid")), "PATCH", { status: canon(sel.value) }).then(function (r) {
-              state.quoteBusy = false;
+            var qid = sel.getAttribute("data-qid");
+            var nextSt = canon(sel.value);
+            var qItem = null, prevSt = "";
+            for (var i = 0; i < QUOTATIONS.length; i++) {
+              if (QUOTATIONS[i].recordId === qid) { qItem = QUOTATIONS[i]; prevSt = qItem.status; qItem.status = nextSt; break; }
+            }
+            render();
+            apiJson("/api/quotations/" + encodeURIComponent(qid), "PATCH", { status: nextSt }).then(function (r) {
               if (r.status === 200 && r.body && r.body.ok) {
-                /* 即時顯示新狀態，唔使等成個 bootstrap 讀返嚟；refreshLive 隨後再對一次數。 */
-                var qid = sel.getAttribute("data-qid");
-                for (var i = 0; i < QUOTATIONS.length; i++) { if (QUOTATIONS[i].recordId === qid && r.body.status) { QUOTATIONS[i].status = r.body.status; break; } }
+                if (qItem && r.body.status) qItem.status = r.body.status;
                 render();
                 refreshLive();
+              } else {
+                if (qItem) qItem.status = prevSt;
+                render();
+                alert("更新報價狀態失敗：" + apiErrorText(r, "未知錯誤"));
               }
-              else { alert("更新報價狀態失敗：" + apiErrorText(r, "未知錯誤")); render(); }
-            }).catch(function () { state.quoteBusy = false; alert("更新報價狀態失敗：網絡錯誤"); render(); });
+            }).catch(function () {
+              if (qItem) qItem.status = prevSt;
+              render();
+              alert("更新報價狀態失敗：網絡錯誤");
+            });
           });
         });
         document.querySelectorAll(".quote-file-input").forEach(function (inp) {
@@ -5727,13 +5760,17 @@
           if (!c2) return;
           var newStatus = canon(el.value);
           if (state.dataMode === "live") {
-            if (!c2.recordId || state.statusBusy) { render(); return; }
-            state.statusBusy = true;
-            state.statusNotice = null;
+            if (!c2.recordId) { render(); return; }
+            var prevStatus = c2.status;
+            c2.status = newStatus;
+            DOCGEN = deriveDocGen();
+            state.statusBusy = false;
+            state.statusNotice = { ref: c2.ref, live: true, to: newStatus || "處理中", invoiceDoc: c2.invoiceDoc || "", quotationDoc: c2.quotationDoc || "" };
             render();
             apiJson("/api/cases/" + encodeURIComponent(c2.recordId), "PATCH", { status: newStatus }).then(function (r) {
-              state.statusBusy = false;
               if (!r.body || !r.body.ok || !r.body.case) {
+                c2.status = prevStatus;
+                DOCGEN = deriveDocGen();
                 state.statusNotice = { ref: c2.ref, error: apiErrorText(r, "未知錯誤") };
                 render();
                 return;
@@ -5746,7 +5783,8 @@
               state.detailRef = updated.ref;
               render();
             }).catch(function (e) {
-              state.statusBusy = false;
+              c2.status = prevStatus;
+              DOCGEN = deriveDocGen();
               state.statusNotice = { ref: c2.ref, error: e && e.message ? e.message : "連線失敗" };
               render();
             });
@@ -7164,18 +7202,29 @@
           var rid = rsBtn.getAttribute("data-issue-res-save");
           var inp = document.querySelector('[data-issue-res-in="' + rid + '"]');
           var val = inp ? inp.value.trim() : "";
-          rsBtn.disabled = true;
-          rsBtn.textContent = "…";
-          if (!val) { rsBtn.disabled = false; rsBtn.textContent = tt("新增", "Add"); return; }
+          if (!val) return;
+          var issItem = ISSUES_CACHE.rows.filter(function (x) { return x.recordId === rid; })[0];
+          var prevRes = issItem ? (issItem.resolution || "") : "";
+          var nowD = new Date();
+          var ts = nowD.getFullYear() + "-" + String(nowD.getMonth() + 1).padStart(2, "0") + "-" + String(nowD.getDate()).padStart(2, "0") + " " + String(nowD.getHours()).padStart(2, "0") + ":" + String(nowD.getMinutes()).padStart(2, "0");
+          var who = (AUTH_USER && (AUTH_USER.displayName || AUTH_USER.username)) || "User";
+          var line = "[" + ts + " · " + who + "] " + val;
+          if (issItem) issItem.resolution = prevRes ? (prevRes + "\n" + line) : line;
+          render();
           apiJson("/api/issues/" + encodeURIComponent(rid), "PATCH", { appendNote: val }).then(function (r) {
-            rsBtn.disabled = false;
             if (r && r.body && r.body.ok) {
-              ISSUES_CACHE.rows.forEach(function (x) { if (x.recordId === rid) x.resolution = r.body.resolution || x.resolution; });
+              if (issItem && r.body.resolution) issItem.resolution = r.body.resolution;
               render();
             } else {
-              rsBtn.textContent = tt("新增", "Add");
+              if (issItem) issItem.resolution = prevRes;
+              render();
+              alert("新增跟進記錄失敗：" + apiErrorText(r, "未知錯誤"));
             }
-          }).catch(function () { rsBtn.disabled = false; rsBtn.textContent = tt("新增", "Add"); });
+          }).catch(function () {
+            if (issItem) issItem.resolution = prevRes;
+            render();
+            alert("新增跟進記錄失敗：網絡錯誤");
+          });
         }
       });
       document.addEventListener("change", function (ev) {
@@ -7183,17 +7232,26 @@
         if (!sel) return;
         var rid = sel.getAttribute("data-issue-status");
         var st = sel.value;
+        var issItem = ISSUES_CACHE.rows.filter(function (x) { return x.recordId === rid; })[0];
+        var prevSt = issItem ? issItem.status : "";
+        if (issItem) issItem.status = st;
+        updateIssueBadge();
+        render();
         apiJson("/api/issues/" + encodeURIComponent(rid), "PATCH", { status: st }).then(function (r) {
           if (r && r.body && r.body.ok) {
-            ISSUES_CACHE.rows.forEach(function (x) {
-              if (x.recordId === rid) {
-                x.status = st;
-                if (r.body.resolution) x.resolution = r.body.resolution;
-              }
-            });
+            if (issItem && r.body.resolution) issItem.resolution = r.body.resolution;
+            render();
+          } else {
+            if (issItem) issItem.status = prevSt;
             updateIssueBadge();
             render();
+            alert("更新狀態失敗：" + apiErrorText(r, "未知錯誤"));
           }
+        }).catch(function () {
+          if (issItem) issItem.status = prevSt;
+          updateIssueBadge();
+          render();
+          alert("更新狀態失敗：網絡錯誤");
         });
       });
     
