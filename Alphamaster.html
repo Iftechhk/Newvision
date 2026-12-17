@@ -6966,7 +6966,10 @@
             '<td><span class="badge ' + sevCls + '">' + esc(it.severity) + '</span></td>' +
             '<td>' + stCell + '</td>' +
             '<td>' + esc(it.reporter || "—") + '<div class="small muted">' + esc(it.date || "") + '</div></td>' +
-            '<td class="small">' + (it.hasFile && it.fileToken ? viewFileBtn(it.fileToken, it.fileExtra) + '<br>' : '') + esc(it.resolution || "—") + '</td></tr>';
+            '<td class="small">' + (it.hasFile && it.fileToken ? viewFileBtn(it.fileToken, it.fileExtra) + '<div style="margin-top:4px"></div>' : '') +
+            (isAdmin
+              ? '<div style="display:flex;gap:4px;align-items:center"><input type="text" data-issue-res-in="' + esc(it.recordId) + '" value="' + esc(it.resolution || "") + '" placeholder="輸入跟進進度…" style="padding:4px 7px;border:1px solid var(--line-strong);border-radius:6px;font-size:12.5px;min-width:150px;background:var(--surface);color:var(--ink)"><button type="button" class="btn ghost small" data-issue-res-save="' + esc(it.recordId) + '" style="padding:3px 8px;min-height:28px;font-size:12px">儲存</button></div>'
+              : esc(it.resolution || "—")) + '</td></tr>';
         }).join("");
         return '<div class="page-head"><div><h1>' + t("問題回報（Issue Log）", "Issue Log") + '</h1>' +
           '<div class="sub">' + t("回報系統問題、建議或異常，即時同步至飛書 Issue Log 表跟進", "Report system issues or suggestions — synced live to Feishu Issue Log") + '</div></div>' +
@@ -7032,6 +7035,22 @@
       });
       document.addEventListener("click", function (ev) {
         if (ev.target && ev.target.id === "issue-refresh-btn") { ISSUES_CACHE.notice = ""; loadIssues(); }
+        var rsBtn = ev.target && ev.target.closest ? ev.target.closest("[data-issue-res-save]") : null;
+        if (rsBtn) {
+          var rid = rsBtn.getAttribute("data-issue-res-save");
+          var inp = document.querySelector('[data-issue-res-in="' + rid + '"]');
+          var val = inp ? inp.value.trim() : "";
+          rsBtn.disabled = true;
+          rsBtn.textContent = "…";
+          apiJson("/api/issues/" + encodeURIComponent(rid), "PATCH", { resolution: val }).then(function (r) {
+            rsBtn.disabled = false;
+            rsBtn.textContent = tt("已儲存", "Saved");
+            setTimeout(function () { rsBtn.textContent = tt("儲存", "Save"); }, 1500);
+            if (r && r.body && r.body.ok) {
+              ISSUES_CACHE.rows.forEach(function (x) { if (x.recordId === rid) x.resolution = val; });
+            }
+          }).catch(function () { rsBtn.disabled = false; rsBtn.textContent = tt("儲存", "Save"); });
+        }
       });
       document.addEventListener("change", function (ev) {
         var sel = ev.target && ev.target.closest ? ev.target.closest("[data-issue-status]") : null;
