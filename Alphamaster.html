@@ -1826,7 +1826,7 @@
           cbmLabel: td.type === "海運" ? "CBM" : td.type === "空運" ? "計費重量 (KG)" : "",
           mawb: rc.mawb || "", hawb: rc.hawb || "", booking: rc.booking || "",
           desc: rc.desc || "", container: rc.container || "",
-          quoteDate: rc.quoteDate || "", validUntil: rc.validUntil || "", createdAt: rc.createdAt || "", extra: "",
+          quoteDate: rc.quoteDate || "", validUntil: rc.validUntil || "", createdAt: rc.createdAt || "", creator: rc.creator || "", extra: "",
           linkedQuotations: Array.isArray(rc.linkedQuotations) ? rc.linkedQuotations.filter(function (q) { return q && (q.no || q.id); }).map(function (q) { return { id: q.id || "", no: q.no || "" }; }) : [],
           receiveStatus: rc.receiveStatus || "", payStatus: rc.payStatus || "",
           leakText: rc.leak || "", invoiceDoc: rc.invoiceDoc || "", quotationDoc: rc.quotationDoc || "",
@@ -2427,7 +2427,7 @@
           : "";
         return '<tr class="clickable" data-open-case="' + esc(c.ref) + '">' +
           '<td data-label="建立日期">' + fmtDate(c.createdAt) + "</td>" +
-          '<td data-label="Reference No."><a class="ref-link mono" href="#" data-open-case="' + esc(c.ref) + '">' + esc(c.ref) + "</a>" +
+          '<td data-label="Reference No."><a class="ref-link mono" href="#" data-open-case="' + esc(c.ref) + '">' + esc(c.ref) + "</a>" + (c.creator ? '<div class="muted small">建立者：' + esc(c.creator) + "</div>" : "") +
           (c.pending ? '<div><span class="badge badge-warn" style="margin-top:4px">' + esc(c.pending) + "</span></div>" : "") + "</td>" +
           '<td data-label="業務">' + typeChip(c.type) + (splitTypeDir(c.type, c.dir).dir ? ' <span class="small" style="white-space:nowrap">' + esc(splitTypeDir(c.type, c.dir).dir) + "</span>" : "") + "</td>" +
           '<td data-label="狀態">' + statusBadge(c) + casePayChip(c) + "</td>" +
@@ -6966,7 +6966,7 @@
             '<td><span class="badge ' + sevCls + '">' + esc(it.severity) + '</span></td>' +
             '<td>' + stCell + '</td>' +
             '<td>' + esc(it.reporter || "—") + '<div class="small muted">' + esc(it.date || "") + '</div></td>' +
-            '<td class="small">' + esc(it.resolution || "—") + '</td></tr>';
+            '<td class="small">' + (it.hasFile && it.fileToken ? viewFileBtn(it.fileToken, it.fileExtra) + '<br>' : '') + esc(it.resolution || "—") + '</td></tr>';
         }).join("");
         return '<div class="page-head"><div><h1>' + t("問題回報（Issue Log）", "Issue Log") + '</h1>' +
           '<div class="sub">' + t("回報系統問題、建議或異常，即時同步至飛書 Issue Log 表跟進", "Report system issues or suggestions — synced live to Feishu Issue Log") + '</div></div>' +
@@ -6977,6 +6977,7 @@
           '<div class="field"><label for="iss-mod">' + t("所屬模組", "Module") + '</label><select id="iss-mod">' + mods.map(function (m) { return '<option value="' + m + '">' + m + '</option>'; }).join("") + '</select></div>' +
           '<div class="field"><label for="iss-sev">' + t("嚴重程度", "Severity") + '</label><select id="iss-sev">' + sevs.map(function (sv) { return '<option value="' + sv + '"' + (sv.indexOf("中") === 0 ? " selected" : "") + '>' + sv + '</option>'; }).join("") + '</select></div>' +
           '<div class="field"><label for="iss-ref">' + t("相關編號（可選，如 AMLA2612001）", "Related Ref No. (Optional)") + '</label><input id="iss-ref" type="text" placeholder="AMLA2612001 / AMQ2612001"></div>' +
+          '<div class="field"><label for="iss-file">' + t("截圖 / 附件（可選，PNG/JPG/PDF）", "Screenshot / File (Optional)") + '</label><input id="iss-file" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/*,application/pdf" style="padding:6px"></div>' +
           '<div class="field wide"><label for="iss-desc">' + t("問題描述（必填）", "Issue Description (Required)") + '</label><textarea id="iss-desc" rows="2" placeholder="' + t("請描述遇到的情況或建議…", "Describe the issue or suggestion...") + '"></textarea></div>' +
           '</div><button type="submit" class="btn primary" style="margin-top:10px">' + t("提交回報", "Submit Issue") + '</button></form></div>' +
           '<div class="table-wrap"><table class="data"><thead><tr><th>' + t("編號", "No.") + '</th><th>' + t("問題描述", "Description") + '</th><th>' + t("模組", "Module") + '</th><th>' + t("嚴重程度", "Severity") + '</th><th>' + t("狀態", "Status") + '</th><th>' + t("回報人 / 日期", "Reporter / Date") + '</th><th>' + t("處理進度", "Resolution") + '</th></tr></thead><tbody>' +
@@ -6993,19 +6994,31 @@
           ref: ((document.getElementById("iss-ref") || {}).value || "").trim(),
           desc: desc
         };
+        var fileIn = document.getElementById("iss-file");
+        var attachFile = (fileIn && fileIn.files && fileIn.files[0]) ? fileIn.files[0] : null;
         var tmpId = "tmp_iss_" + Date.now();
         ISSUES_CACHE.rows.unshift({
           recordId: tmpId, no: "ISS-…", desc: desc, module: payload.module,
           severity: payload.severity, status: "待處理",
           reporter: (AUTH && AUTH.user && (AUTH.user.displayName || AUTH.user.username)) || "",
-          date: todayStr(), ref: payload.ref, resolution: ""
+          date: todayStr(), ref: payload.ref, resolution: "", hasFile: !!attachFile
         });
-        ISSUES_CACHE.notice = "⚡ 問題已即時提交（正同步寫入飛書 Issue Log…）";
+        ISSUES_CACHE.notice = attachFile ? "⚡ 問題已提交，正同步寫入飛書並上載截圖…" : "⚡ 問題已即時提交（正同步寫入飛書 Issue Log…）";
         render();
         apiJson("/api/issues", "POST", payload).then(function (r) {
           if (r && r.body && r.body.ok) {
-            ISSUES_CACHE.notice = "✓ 已成功寫入飛書 Issue Log：" + (r.body.no || "");
-            loadIssues();
+            if (attachFile && r.body.recordId) {
+              var fd = new FormData();
+              fd.append("file", attachFile);
+              var hdrs = {};
+              if (AUTH && AUTH.token) hdrs["Authorization"] = "Bearer " + AUTH.token;
+              fetch(API_BASE + "/api/issues/" + encodeURIComponent(r.body.recordId) + "/upload", { method: "POST", headers: hdrs, body: fd })
+                .then(function () { ISSUES_CACHE.notice = "✓ 已成功寫入飛書 Issue Log（連截圖）：" + (r.body.no || ""); loadIssues(); })
+                .catch(function () { ISSUES_CACHE.notice = "✓ 已寫入 " + (r.body.no || "") + "（但截圖上載失敗）"; loadIssues(); });
+            } else {
+              ISSUES_CACHE.notice = "✓ 已成功寫入飛書 Issue Log：" + (r.body.no || "");
+              loadIssues();
+            }
           } else {
             ISSUES_CACHE.rows = ISSUES_CACHE.rows.filter(function (x) { return x.recordId !== tmpId; });
             ISSUES_CACHE.notice = "⚠ 提交失敗：" + apiErrorText(r, "error");
