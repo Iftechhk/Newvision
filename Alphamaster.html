@@ -6979,9 +6979,8 @@
             '<td>' + stCell + '</td>' +
             '<td>' + esc(it.reporter || "—") + '<div class="small muted">' + esc(it.date || "") + '</div></td>' +
             '<td class="small">' + (it.hasFile && it.fileToken ? viewFileBtn(it.fileToken, it.fileExtra) + '<div style="margin-top:4px"></div>' : '') +
-            (isAdmin
-              ? '<div style="display:flex;gap:4px;align-items:center"><input type="text" data-issue-res-in="' + esc(it.recordId) + '" value="' + esc(it.resolution || "") + '" placeholder="輸入跟進進度…" style="padding:4px 7px;border:1px solid var(--line-strong);border-radius:6px;font-size:12.5px;min-width:150px;background:var(--surface);color:var(--ink)"><button type="button" class="btn ghost small" data-issue-res-save="' + esc(it.recordId) + '" style="padding:3px 8px;min-height:28px;font-size:12px">儲存</button></div>'
-              : esc(it.resolution || "—")) + '</td></tr>';
+            (it.resolution ? '<div style="white-space:pre-line;line-height:1.5;margin-bottom:6px;padding:6px 8px;background:var(--surface-2);border-radius:6px;border:1px solid var(--line)">' + esc(it.resolution) + '</div>' : '') +
+            '<div style="display:flex;gap:4px;align-items:center"><input type="text" data-issue-res-in="' + esc(it.recordId) + '" value="" placeholder="' + t("＋ 新增跟進紀錄…", "+ Add follow-up note...") + '" style="padding:4px 7px;border:1px solid var(--line-strong);border-radius:6px;font-size:12.5px;min-width:160px;flex:1;background:var(--surface);color:var(--ink)"><button type="button" class="btn ghost small" data-issue-res-save="' + esc(it.recordId) + '" style="padding:3px 9px;min-height:28px;font-size:12px;white-space:nowrap">' + t("新增", "Add") + '</button></div></td></tr>';
         }).join("");
         return '<div class="page-head"><div><h1>' + t("問題回報（Issue Log）", "Issue Log") + '</h1>' +
           '<div class="sub">' + t("回報系統問題、建議或異常，即時同步至飛書 Issue Log 表跟進", "Report system issues or suggestions — synced live to Feishu Issue Log") + '</div></div>' +
@@ -7054,14 +7053,16 @@
           var val = inp ? inp.value.trim() : "";
           rsBtn.disabled = true;
           rsBtn.textContent = "…";
-          apiJson("/api/issues/" + encodeURIComponent(rid), "PATCH", { resolution: val }).then(function (r) {
+          if (!val) { rsBtn.disabled = false; rsBtn.textContent = tt("新增", "Add"); return; }
+          apiJson("/api/issues/" + encodeURIComponent(rid), "PATCH", { appendNote: val }).then(function (r) {
             rsBtn.disabled = false;
-            rsBtn.textContent = tt("已儲存", "Saved");
-            setTimeout(function () { rsBtn.textContent = tt("儲存", "Save"); }, 1500);
             if (r && r.body && r.body.ok) {
-              ISSUES_CACHE.rows.forEach(function (x) { if (x.recordId === rid) x.resolution = val; });
+              ISSUES_CACHE.rows.forEach(function (x) { if (x.recordId === rid) x.resolution = r.body.resolution || x.resolution; });
+              render();
+            } else {
+              rsBtn.textContent = tt("新增", "Add");
             }
-          }).catch(function () { rsBtn.disabled = false; rsBtn.textContent = tt("儲存", "Save"); });
+          }).catch(function () { rsBtn.disabled = false; rsBtn.textContent = tt("新增", "Add"); });
         }
       });
       document.addEventListener("change", function (ev) {
@@ -7071,7 +7072,14 @@
         var st = sel.value;
         apiJson("/api/issues/" + encodeURIComponent(rid), "PATCH", { status: st }).then(function (r) {
           if (r && r.body && r.body.ok) {
-            ISSUES_CACHE.rows.forEach(function (x) { if (x.recordId === rid) x.status = st; });
+            ISSUES_CACHE.rows.forEach(function (x) {
+              if (x.recordId === rid) {
+                x.status = st;
+                if (r.body.resolution) x.resolution = r.body.resolution;
+              }
+            });
+            updateIssueBadge();
+            render();
           }
         });
       });
