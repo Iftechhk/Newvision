@@ -3084,9 +3084,11 @@
               }).join("") + "</tbody></table></div>";
           } else {
             h += '<div class="card" style="margin-top:8px">' +
-              '<p class="small muted" style="margin:0 0 12px">' + tt("一按將個案狀態轉為「生成提單」，即時觸發飛書自動化生成 " + blDocLabel + " 提單檔案（" + c.type + " · " + (c.dir || "出口") + "）。", "One-click sets Case Status to Generating B/L and triggers Feishu Automation to generate " + blDocLabel + " (" + trText(c.type) + " · " + trText(c.dir || "出口") + ").") + '</p>' +
+              (isAlreadyBl
+                ? '<div class="gen-notice" style="margin-bottom:12px;display:flex;align-items:center;gap:10px"><div class="am-spinner" style="width:18px;height:18px;border-width:2.5px;flex-shrink:0"></div><strong>' + tt("飛書生成中，請稍候（一般需約 15–30 秒，完成後會自動顯示於此處）…", "Feishu is generating B/L, please wait (usually 15–30s, will appear here automatically)…") + '</strong></div>'
+                : '<p class="small muted" style="margin:0 0 12px">' + tt("一按將個案狀態轉為「生成提單」，即時觸發飛書自動化生成 " + blDocLabel + " 提單檔案（" + c.type + " · " + (c.dir || "出口") + "）。", "One-click sets Case Status to Generating B/L and triggers Feishu Automation to generate " + blDocLabel + " (" + trText(c.type) + " · " + trText(c.dir || "出口") + ").") + '</p>') +
               '<button class="btn" type="button" data-gen-bl="' + esc(c.recordId) + '" data-gen-bl-ref="' + esc(c.ref) + '"' + (blBusyHere ? ' disabled' : '') + '>' +
-              (blBusyHere ? tt("⏳ 正在更新並生成提單…", "⏳ Generating B/L…") : (isAlreadyBl ? tt("重新觸發生成提單", "Re-trigger Generate B/L") : tt("生成提單 (Generate B/L)", "Generate B/L"))) + "</button></div>";
+              (blBusyHere ? tt("⏳ 正在觸發飛書生成…", "⏳ Triggering Feishu…") : (isAlreadyBl ? tt("重新觸發生成提單", "Re-trigger Generate B/L") : tt("生成提單 (Generate B/L)", "Generate B/L"))) + "</button></div>";
           }
         }
 
@@ -5686,10 +5688,19 @@
               var idxBl = CASES.indexOf(blCase);
               if (idxBl >= 0) CASES[idxBl] = updatedBl;
               DOCGEN = deriveDocGen();
-              state.blNotice = { ref: updatedBl.ref, msg: tt("已成功更新飛書狀態為「生成提單」並觸發自動化！提單生成後會自動顯示於下方文件區。", "Status updated to Generating B/L & Feishu automation triggered! The B/L PDF will appear in Documents shortly.") };
+              state.blNotice = { ref: updatedBl.ref, msg: tt("已觸發飛書生成提單，系統會自動重新整理顯示檔案。", "Feishu B/L generation triggered — file will appear automatically once ready.") };
               state.statusNotice = { ref: updatedBl.ref, live: true, to: updatedBl.status || "生成提單", invoiceDoc: updatedBl.invoiceDoc || "", quotationDoc: updatedBl.quotationDoc || "" };
               render();
-              setTimeout(refreshLive, 6000);
+              [8000, 16000, 26000].forEach(function (ms) {
+                setTimeout(function () {
+                  var curC = findCase(updatedBl.ref);
+                  var hasBl = curC && (curC.files || []).some(function (f) {
+                    var k = String(f.key || f.label || f.fileName || "").toUpperCase();
+                    return k.indexOf("BL") >= 0 || k.indexOf("AWB") >= 0 || k.indexOf("提單") >= 0;
+                  });
+                  if (!hasBl) refreshLive();
+                }, ms);
+              });
             }).catch(function (e) {
               state.blBusy = false;
               state.blBusyRef = "";
