@@ -3105,6 +3105,7 @@
           if (qFiles.length) {
             qFiles.forEach(function (f, fi) {
               linkedQDocs.push({
+                qid: q.recordId || "",
                 name: (q.no || "Quotation") + (qFiles.length > 1 ? " #" + (fi + 1) : "") + (f.fileName ? " · " + f.fileName : ""),
                 cat: "報價單",
                 date: q.date || "",
@@ -3114,6 +3115,7 @@
             });
           } else {
             linkedQDocs.push({
+              qid: q.recordId || "",
               name: q.no || "Quotation",
               cat: "報價單",
               date: q.date || "",
@@ -3123,11 +3125,12 @@
           }
         });
 
-        h += '<h2 class="section-title">文件</h2>';
+        h += '<h2 class="section-title">' + tt("報價單", "Quotation") + '</h2>';
         if (docs.length || linkedQDocs.length) {
           var qDocRows = linkedQDocs.map(function (qd) {
-            return "<tr><td data-label='預覽 / 檔案名稱'><div class='doc-cell'><div class='doc-meta'><div class='mono small'>📄 " + escRaw(qd.name) + "</div>" +
-              (qd.fileToken ? viewFileBtn(qd.fileToken, qd.fileExtra) : "<span class='small muted'>未有 PDF 檔案</span>") +
+            return "<tr><td data-label='預覽 / 檔案名稱'><div class='doc-cell'><div class='doc-thumb' style='display:flex;align-items:center;justify-content:center;font-size:20px;background:#f1f5f9;border-radius:8px;width:44px;height:52px;flex-shrink:0'>📄</div><div class='doc-meta'><div class='mono small'>" + escRaw(qd.name) + "</div>" +
+              (qd.fileToken ? viewFileBtn(qd.fileToken, qd.fileExtra) : "<span class='small muted'>" + tt("未有 PDF 檔案", "No PDF") + "</span>") +
+              (qd.qid ? " <button type='button' class='preview-link' style='margin-left:8px' data-email-quote='" + esc(qd.qid) + "'>📧 " + tt("電郵", "Email") + "</button> <button type='button' class='preview-link' style='margin-left:8px' data-copy-wa-quote='" + esc(qd.qid) + "'>💬 WhatsApp</button>" : "") +
               "</div></div></td><td data-label='類別'>" + esc(qd.cat) + "</td><td data-label='上載日期'>" + fmtDate(qd.date) + "</td></tr>";
           }).join("");
           var normalDocRows = docs.map(function (d) { var gi = DOCS.indexOf(d); return "<tr><td data-label='預覽 / 檔案名稱'><div class='doc-cell'>" + docThumbHtml(d, gi) + "<div class='doc-meta'><div class='mono small'>" + escRaw(d.name) + "</div>" + previewDocBtn(d, gi) + viewFileBtn(d.fileToken, d.fileExtra) + "</div></div></td><td data-label='類別'>" + esc(d.cat) + "</td><td data-label='上載日期'>" + fmtDate(d.date) + "</td></tr>"; }).join("");
@@ -5563,7 +5566,7 @@
       document.addEventListener("click", function (ev) {
         if (ev.target && ev.target.id === "preview-overlay") { closePreview(); return; }
         if (ev.target && ev.target.closest && ev.target.closest("[data-file-link]")) return;
-        var t = ev.target.closest("[data-nav],[data-nav-go],[data-open-case],[data-clone-case],[data-copy-wa],[data-copy-wa-bl],[data-copy-wa-inv],[data-toggle-lock],[data-email-quote],[data-email-inv],[data-email-bl],[data-email-stmt],[data-seg],[data-newtype],[data-open-intake],[data-ai-demo],[data-ai-reset],[data-ai-open],[data-reset-triggers],[data-preview-doc],[data-preview-invoice],[data-close-preview],[data-check-bill],[data-clear-supplier],[data-notice-refresh],[data-del-charge],[data-gen-bl],[data-gen-invoice],[data-action]");
+        var t = ev.target.closest("[data-nav],[data-nav-go],[data-open-case],[data-clone-case],[data-copy-wa],[data-copy-wa-bl],[data-copy-wa-inv],[data-copy-wa-quote],[data-toggle-lock],[data-email-quote],[data-email-inv],[data-email-bl],[data-email-stmt],[data-seg],[data-newtype],[data-open-intake],[data-ai-demo],[data-ai-reset],[data-ai-open],[data-reset-triggers],[data-preview-doc],[data-preview-invoice],[data-close-preview],[data-check-bill],[data-clear-supplier],[data-notice-refresh],[data-del-charge],[data-gen-bl],[data-gen-invoice],[data-action]");
         if (!t) return;
         if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "toggle-charge-card") { state.chargeCardOpen = !state.chargeCardOpen; render(); }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "toggle-pay") { togglePay(t.getAttribute("data-invoice-id"), t.getAttribute("data-next-pay")); }
@@ -5802,6 +5805,25 @@
             var doneI = function () { var orig = t.textContent; t.textContent = "✓ " + tt("已複製", "Copied"); setTimeout(function () { t.textContent = orig; }, 2000); };
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txtI).then(doneI).catch(function () { prompt("Copy WhatsApp:", txtI); });
             else prompt("Copy WhatsApp:", txtI);
+          }
+        }
+        else if (t.hasAttribute("data-copy-wa-quote")) {
+          var qidW = t.getAttribute("data-copy-wa-quote");
+          var qW = QUOTATIONS.filter(function (x) { return x.recordId === qidW; })[0];
+          if (qW) {
+            var qUrlW = qW.fileToken ? fileUrlOf(qW.fileToken, qW.fileExtra) : "";
+            var linesQ = [
+              "【ALPHA MASTER 報價單 / Quotation】",
+              "Quotation No.: " + qW.no
+            ];
+            if (qW.customer) linesQ.push("Customer: " + qW.customer);
+            linesQ.push("Total: HKD " + fmt(qW.total));
+            if (qW.validUntil) linesQ.push("Valid Until: " + qW.validUntil);
+            if (qUrlW) linesQ.push("Quotation PDF: " + qUrlW);
+            var txtQ = linesQ.join("\n");
+            var doneQ = function () { var orig = t.textContent; t.textContent = "✓ " + tt("已複製", "Copied"); setTimeout(function () { t.textContent = orig; }, 2000); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txtQ).then(doneQ).catch(function () { prompt("Copy WhatsApp:", txtQ); });
+            else prompt("Copy WhatsApp:", txtQ);
           }
         }
         else if (t.hasAttribute("data-email-inv")) {
