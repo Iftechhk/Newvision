@@ -3594,7 +3594,8 @@
           }).join("");
           var upLbl = state.lang === "en" ? (qFiles.length ? "+ Upload" : "Upload File") : (qFiles.length ? "＋ 上載" : "上載檔案");
           var upBtn = '<button type="button" data-action="quote-upload-btn" data-qid="' + esc(q.recordId) + '" style="margin-top:3px;padding:2px 8px;min-height:24px;font-size:11.5px;font-weight:600;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);color:var(--brand);cursor:pointer;white-space:nowrap">' + upLbl + '</button><input type="file" class="quote-file-input" data-qid="' + esc(q.recordId) + '" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" style="display:none">';
-          var fileCell = '<div style="display:flex;flex-direction:column;gap:2px;align-items:flex-start">' + viewLinks + upBtn + '</div>';
+          var genNote = !qFiles.length ? '<div class="small" style="color:var(--brand);display:flex;align-items:center;gap:5px;white-space:nowrap"><span class="am-spinner" style="width:12px;height:12px;border-width:2px"></span><span>' + tt("飛書生成中，請稍候…", "Feishu generating…") + '</span></div>' : "";
+          var fileCell = '<div style="display:flex;flex-direction:column;gap:2px;align-items:flex-start">' + viewLinks + genNote + upBtn + '</div>';
           var caseCell = q.cases && q.cases.length ? q.cases.map(function (r) { return "<a class='ref-link mono' href='#' data-open-case='" + esc(r) + "'>" + esc(r) + "</a>"; }).join("<br>") : '<span class="muted">—</span>';
           var actCell = ((q.status === "Awarded" && q.type !== "長期報價" && !(q.cases && q.cases.length)) ? '<button type="button" class="btn" style="padding:2px 10px;font-size:12px" data-action="quote-create-case" data-qid="' + esc(q.recordId) + '">一鍵開案</button> ' : "") +
             '<button type="button" class="preview-link" style="font-size:12px;margin-right:6px" data-action="quote-edit" data-qid="' + esc(q.recordId) + '">編輯</button>' +
