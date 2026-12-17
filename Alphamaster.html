@@ -655,11 +655,39 @@
       #am-toast.ok { background: #059669; border-color: #34d399; }
       #am-toast.err { background: #dc2626; border-color: #f87171; }
       #am-toast.busy { background: #0369a1; border-color: #38bdf8; }
+      #am-save-lock {
+        position: fixed; inset: 0; z-index: 9997;
+        background: rgba(15, 23, 42, .38); backdrop-filter: blur(2px);
+        display: none; align-items: center; justify-content: center;
+      }
+      #am-save-lock.show { display: flex; }
+      .am-save-box {
+        background: #ffffff; color: #0f172a; border-radius: 16px;
+        padding: 22px 28px; min-width: 270px; max-width: calc(100vw - 40px);
+        box-shadow: 0 20px 50px rgba(15, 23, 42, .28);
+        border: 1px solid rgba(148, 163, 184, .3);
+        display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+      }
+      .am-spinner {
+        width: 34px; height: 34px; border-radius: 50%;
+        border: 3.5px solid #e2e8f0; border-top-color: #0284c7;
+        animation: amSpin .75s linear infinite;
+      }
+      @keyframes amSpin { to { transform: rotate(360deg); } }
+      .am-save-title { font-size: 15px; font-weight: 700; color: #0f172a; }
+      .am-save-sub { font-size: 12.5px; color: #64748b; }
     </style>
   </head>
   <body>
     <div id="am-top-bar"></div>
     <div id="am-toast" role="status" aria-live="polite"></div>
+    <div id="am-save-lock" role="alertdialog" aria-modal="true" aria-live="assertive">
+      <div class="am-save-box">
+        <div class="am-spinner" aria-hidden="true"></div>
+        <div class="am-save-title" id="am-save-title">正在同步寫入飛書…</div>
+        <div class="am-save-sub" id="am-save-sub">請稍候，完成前請勿操作其他按鈕</div>
+      </div>
+    </div>
     <div class="layout">
       <aside class="sidebar mob-collapsed" id="sidebar">
         <div class="brand-block">
@@ -1795,7 +1823,21 @@
 
       /* ---------- 飛書即時接駁（Worker API；失敗跌返快照） ---------- */
       var API_BASE = "https://alpha-master-api.alphamaster.workers.dev";
-      var AM_INFLIGHT = 0, AM_TOAST_TIMER = null;
+      var AM_INFLIGHT = 0, AM_WRITE_INFLIGHT = 0, AM_TOAST_TIMER = null;
+      function amWriteLockStep(delta) {
+        AM_WRITE_INFLIGHT = Math.max(0, AM_WRITE_INFLIGHT + delta);
+        var ov = document.getElementById("am-save-lock");
+        if (!ov) return;
+        if (AM_WRITE_INFLIGHT > 0) {
+          var tEl = document.getElementById("am-save-title");
+          var sEl = document.getElementById("am-save-sub");
+          if (tEl) tEl.textContent = tt("正在同步寫入飛書…", "Saving to Feishu…");
+          if (sEl) sEl.textContent = tt("請稍候，完成前請勿操作其他按鈕", "Please wait — do not click other buttons while saving");
+          ov.classList.add("show");
+        } else {
+          ov.classList.remove("show");
+        }
+      }
       function showToast(msg, kind, ms) {
         var el = document.getElementById("am-toast");
         if (!el) return;
@@ -1814,11 +1856,11 @@
       function apiFetch(path, opts) {
         var m = ((opts && opts.method) || "GET").toUpperCase();
         var isWrite = (m === "POST" || m === "PATCH" || m === "PUT" || m === "DELETE") && path.indexOf("/api/audit") !== 0;
+        var lockUi = isWrite && path.indexOf("/api/auth/") !== 0;
         amBarStep(1);
-        if (isWrite) showToast(tt("⏳ 正在同步寫入飛書…", "⏳ Saving to Feishu…"), "busy", 0);
+        if (lockUi) amWriteLockStep(1);
         var ctrl = ("AbortController" in window) ? new AbortController() : null;
         var init = opts || {};
-        var isWrite = !!(init.method && init.method !== "GET");
         var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, isWrite ? 90000 : 45000) : null;
         if (ctrl) init.signal = ctrl.signal;
         if (typeof AUTH !== "undefined" && AUTH.token) {
@@ -1832,6 +1874,7 @@
               else if (res.status === 403 && body && body.error === "password_change_required") showAuthOverlay("chg");
             }
             amBarStep(-1);
+            if (lockUi) amWriteLockStep(-1);
             if (isWrite) {
               if (res.ok && (!body || body.ok !== false)) showToast(tt("✓ 已完成並同步寫入飛書", "✓ Saved & synced to Feishu"), "ok", 2400);
               else showToast(tt("⚠ 操作未完成：" + ((body && (body.message || body.error)) || res.status), "⚠ Failed: " + ((body && (body.message || body.error)) || res.status)), "err", 4200);
@@ -1841,6 +1884,7 @@
         }).catch(function (e) {
           if (timer) clearTimeout(timer);
           amBarStep(-1);
+          if (lockUi) amWriteLockStep(-1);
           if (isWrite) showToast(tt("⚠ 網絡連線失敗，請重試", "⚠ Network error — please retry"), "err", 4200);
           throw e;
         });
