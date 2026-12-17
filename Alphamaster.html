@@ -4769,7 +4769,11 @@
         if (ceCurr) {
           ceCurr.addEventListener("change", function () {
             var rt = document.getElementById("ce-rate");
-            if (rt) rt.placeholder = "參考 " + refRate(ceCurr.value);
+            if (rt) {
+              var newR = refRate(ceCurr.value);
+              rt.value = String(newR);
+              rt.placeholder = "參考 " + newR;
+            }
           });
         }
         document.querySelectorAll("[data-charge-save]").forEach(function (b) {
