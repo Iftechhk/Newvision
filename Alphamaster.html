@@ -4102,11 +4102,18 @@
 
       /* ---------- 路由 ---------- */
       var LAST_RENDER_KEY = "";
+      var AM_FROM_HISTORY = false;
       function render() {
         if (typeof applyMenuVisibility === "function") applyMenuVisibility();
         try {
           var h = state.view === "detail" && state.detailRef ? ("#case/" + encodeURIComponent(state.detailRef)) : ("#" + (state.view || "dashboard"));
-          if (location.hash !== h && history && history.replaceState) history.replaceState(null, "", h);
+          if (location.hash !== h && history) {
+            if (!LAST_RENDER_KEY || AM_FROM_HISTORY) {
+              if (history.replaceState) history.replaceState(null, "", h);
+            } else if (history.pushState) {
+              history.pushState(null, "", h);
+            }
+          }
         } catch (e) {}
         updateFxBox();
         /* 同一頁面嘅原地更新（展開表格、改狀態等）要保留捲動位置，
@@ -7518,17 +7525,30 @@
       });
     
 
-      window.addEventListener("hashchange", function () {
+      function syncViewFromHash() {
         var h = (location.hash || "").replace(/^#/, "");
-        if (h.indexOf("case/") === 0) {
-          state.view = "detail";
-          state.detailRef = decodeURIComponent(h.slice(5));
-          render();
-        } else if (NAV_LABELS && NAV_LABELS[h] && state.view !== h) {
-          state.view = h;
-          render();
+        AM_FROM_HISTORY = true;
+        try {
+          if (h.indexOf("case/") === 0) {
+            var refH = decodeURIComponent(h.slice(5));
+            if (state.view !== "detail" || state.detailRef !== refH) {
+              state.view = "detail";
+              state.detailRef = refH;
+              render();
+            }
+          } else if (NAV_LABELS && NAV_LABELS[h] && state.view !== h) {
+            state.view = h;
+            render();
+          } else if (!h && state.view !== "dashboard") {
+            state.view = "dashboard";
+            render();
+          }
+        } finally {
+          AM_FROM_HISTORY = false;
         }
-      });
+      }
+      window.addEventListener("hashchange", syncViewFromHash);
+      window.addEventListener("popstate", syncViewFromHash);
     
       document.addEventListener("click", function (ev) {
         var b = ev.target && ev.target.closest ? ev.target.closest("[data-quote-sort]") : null;
