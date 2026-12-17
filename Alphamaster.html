@@ -3048,10 +3048,50 @@
           }
         }
 
+        var linkedQIds = {};
+        (c.linkedQuotations || []).forEach(function (lq) {
+          if (lq.id) linkedQIds[lq.id] = 1;
+          if (lq.no) linkedQIds[lq.no] = 1;
+        });
+        var linkedQDocs = [];
+        QUOTATIONS.forEach(function (q) {
+          var isLinked = (q.recordId && linkedQIds[q.recordId]) || (q.no && linkedQIds[q.no]) ||
+            (q.caseId && q.caseId === c.recordId) || (q.caseRef && q.caseRef === c.ref) ||
+            (Array.isArray(q.caseIds) && q.caseIds.indexOf(c.recordId) >= 0) ||
+            (Array.isArray(q.caseRefs) && q.caseRefs.indexOf(c.ref) >= 0);
+          if (!isLinked) return;
+          var qFiles = Array.isArray(q.files) && q.files.length ? q.files : (q.fileToken ? [{ fileToken: q.fileToken, fileExtra: q.fileExtra || "", fileName: q.fileName || (q.no + ".pdf") }] : []);
+          if (qFiles.length) {
+            qFiles.forEach(function (f, fi) {
+              linkedQDocs.push({
+                name: (q.no || "Quotation") + (qFiles.length > 1 ? " #" + (fi + 1) : "") + (f.fileName ? " · " + f.fileName : ""),
+                cat: "報價單",
+                date: q.date || "",
+                fileToken: f.fileToken,
+                fileExtra: f.fileExtra || ""
+              });
+            });
+          } else {
+            linkedQDocs.push({
+              name: q.no || "Quotation",
+              cat: "報價單",
+              date: q.date || "",
+              fileToken: "",
+              fileExtra: ""
+            });
+          }
+        });
+
         h += '<h2 class="section-title">文件</h2>';
-        if (docs.length) {
+        if (docs.length || linkedQDocs.length) {
+          var qDocRows = linkedQDocs.map(function (qd) {
+            return "<tr><td data-label='預覽 / 檔案名稱'><div class='doc-cell'><div class='doc-meta'><div class='mono small'>📄 " + escRaw(qd.name) + "</div>" +
+              (qd.fileToken ? viewFileBtn(qd.fileToken, qd.fileExtra) : "<span class='small muted'>未有 PDF 檔案</span>") +
+              "</div></div></td><td data-label='類別'>" + esc(qd.cat) + "</td><td data-label='上載日期'>" + fmtDate(qd.date) + "</td></tr>";
+          }).join("");
+          var normalDocRows = docs.map(function (d) { var gi = DOCS.indexOf(d); return "<tr><td data-label='預覽 / 檔案名稱'><div class='doc-cell'>" + docThumbHtml(d, gi) + "<div class='doc-meta'><div class='mono small'>" + escRaw(d.name) + "</div>" + previewDocBtn(d, gi) + viewFileBtn(d.fileToken, d.fileExtra) + "</div></div></td><td data-label='類別'>" + esc(d.cat) + "</td><td data-label='上載日期'>" + fmtDate(d.date) + "</td></tr>"; }).join("");
           h += '<div class="table-wrap"><table class="data"><thead><tr><th>預覽 / 檔案名稱</th><th>類別</th><th>上載日期</th></tr></thead><tbody>' +
-            docs.map(function (d) { var gi = DOCS.indexOf(d); return "<tr><td data-label='預覽 / 檔案名稱'><div class='doc-cell'>" + docThumbHtml(d, gi) + "<div class='doc-meta'><div class='mono small'>" + escRaw(d.name) + "</div>" + previewDocBtn(d, gi) + viewFileBtn(d.fileToken, d.fileExtra) + "</div></div></td><td data-label='類別'>" + esc(d.cat) + "</td><td data-label='上載日期'>" + fmtDate(d.date) + "</td></tr>"; }).join("") +
+            qDocRows + normalDocRows +
             "</tbody></table></div>";
         } else {
           h += '<div class="note-box">本案暫無文件記錄。</div>';
