@@ -3046,6 +3046,13 @@
               h += '<div class="note-box" style="margin-top:10px">本案未有向客收費，要先加入向客收費，先可以生成發票。</div>';
             }
           }
+          if (c.type === "空運" || c.type === "海運") {
+            var blDocLabel = c.type === "空運" ? "HAWB / MAWB" : "HBL";
+            var isAlreadyBl = c.status === "生成提單";
+            h += '<div class="card" style="margin-top:14px"><h2 class="section-title">生成提單 (B/L)</h2>' +
+              '<p class="small muted" style="margin:0 0 12px">一按將個案狀態轉為「<strong>生成提單</strong>」，即時觸發飛書自動化生成 <strong>' + blDocLabel + '</strong> 提單檔案（' + esc(c.type) + ' · ' + esc(c.dir || "出口") + '）。</p>' +
+              '<button class="btn" type="button" data-gen-bl="' + esc(c.recordId) + '" data-gen-bl-ref="' + esc(c.ref) + '">' + (isAlreadyBl ? "重新觸發生成提單 (Generate B/L)" : "生成提單 (Generate B/L)") + "</button></div>";
+          }
         }
 
         var linkedQIds = {};
@@ -5569,6 +5576,39 @@
           }
         }
         else if (t.hasAttribute("data-notice-refresh")) { refreshLive(); }
+        else if (t.hasAttribute("data-gen-bl")) {
+          var blCid = t.getAttribute("data-gen-bl");
+          var blRef = t.getAttribute("data-gen-bl-ref") || state.detailRef;
+          var blCase = findCase(blRef);
+          if (blCase && blCid) {
+            var prevBlStatus = blCase.status;
+            blCase.status = "生成提單";
+            DOCGEN = deriveDocGen();
+            state.statusNotice = { ref: blCase.ref, live: true, to: "生成提單", invoiceDoc: blCase.invoiceDoc || "", quotationDoc: blCase.quotationDoc || "" };
+            render();
+            apiJson("/api/cases/" + encodeURIComponent(blCid), "PATCH", { status: "生成提單" }).then(function (r) {
+              if (!r.body || !r.body.ok || !r.body.case) {
+                blCase.status = prevBlStatus;
+                DOCGEN = deriveDocGen();
+                state.statusNotice = { ref: blCase.ref, error: apiErrorText(r, "未知錯誤") };
+                render();
+                return;
+              }
+              var updatedBl = normCase(r.body.case);
+              var idxBl = CASES.indexOf(blCase);
+              if (idxBl >= 0) CASES[idxBl] = updatedBl;
+              DOCGEN = deriveDocGen();
+              state.statusNotice = { ref: updatedBl.ref, live: true, to: updatedBl.status || "生成提單", invoiceDoc: updatedBl.invoiceDoc || "", quotationDoc: updatedBl.quotationDoc || "" };
+              render();
+              setTimeout(refreshLive, 6000);
+            }).catch(function (e) {
+              blCase.status = prevBlStatus;
+              DOCGEN = deriveDocGen();
+              state.statusNotice = { ref: blCase.ref, error: e && e.message ? e.message : "連線失敗" };
+              render();
+            });
+          }
+        }
         else if (t.hasAttribute("data-gen-invoice")) {
           if (state.invoiceBusy) return;
           var cid = t.getAttribute("data-gen-invoice");
