@@ -964,6 +964,17 @@
       "use strict";
       var content = document.getElementById("content");
       var state = { view: "dashboard", lang: "en", caseType: "全部", caseDir: "全部", caseStatus: "全部", casePort: "全部", caseQuery: "", caseSortKey: "created", caseSortDir: -1, detailRef: null, newType: "空運", openedIntakes: {}, docTriggers: defaultDocTriggers(), intakeAi: { stage: "idle", fileName: "", preview: "", openedRef: null }, statusNotice: null, supplierQuery: "", supplierSubmitted: "", dataMode: "loading", workerVersion: "", statusBusy: false, newCaseBusy: false, intakeBusy: false, intakeResult: null, chargeBusy: false, templateBusy: false, payBusy: false, chargeCardOpen: false, invoiceBusy: false, chargeNotice: null, invoiceNotice: null, pendingDeleteCharge: "", quoteStatus: "全部", quoteType: "全部", quoteCustomer: "全部", quoteQuery: "", quoteBusy: false, quoteNotice: null, refreshing: false, quoteDocWatch: null, invCat: "全部", invPay: "全部", invQuery: "", custQuery: "", custBusy: false, editCustId: "", custImport: null, custImportMsg: null, custEditBusy: false, custImportBusy: false, newQuoteId: "", newQuotePrefill: null, newCustomerId: "", editCaseRef: "", caseEditBusy: false, caseEditErr: "", editChargeId: "", chargeEditBusy: false, chargeEditErr: "", editRateId: "", rateEditBusy: false, rateEditErr: "", rateCat: "全部", repMonth: "全部", repCustomer: "全部", repType: "全部", repFrom: "", repTo: "", stmtMonth: "全部", stmtStatus: "全部", stmtQuery: "", stmtGenBusy: false, stmtNotice: null, staleCacheTs: 0, unlockedCases: {}, supQuery: "", supPayFilter: "全部", supNotice: null, supBusy: false };
+      (function () {
+        var h = (location.hash || "").replace(/^#/, "");
+        if (!h) return;
+        var validViews = ["dashboard", "cases", "quotations", "newcase", "intake", "invoices", "statements", "suppliercheck", "docs", "docsettings", "charges", "customers", "suppliers", "users", "manual", "issues"];
+        if (h.indexOf("case/") === 0) {
+          state.view = "detail";
+          state.detailRef = decodeURIComponent(h.slice(5));
+        } else if (validViews.indexOf(h) >= 0) {
+          state.view = h;
+        }
+      })();
 
       /* ---------- 中英文切換（介面文字；貨物資料本身不翻譯） ---------- */
       var ZH_EN = [
@@ -7171,16 +7182,7 @@
         });
       });
     
-      (function () {
-        var h = (location.hash || "").replace(/^#/, "");
-        if (!h) return;
-        if (h.indexOf("case/") === 0) {
-          state.view = "detail";
-          state.detailRef = decodeURIComponent(h.slice(5));
-        } else if (NAV_LABELS && NAV_LABELS[h]) {
-          state.view = h;
-        }
-      })();
+
       window.addEventListener("hashchange", function () {
         var h = (location.hash || "").replace(/^#/, "");
         if (h.indexOf("case/") === 0) {
