@@ -728,6 +728,10 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg>
           <span data-nav-label>User Guide</span>
         </button>
+        <button class="nav-btn" data-nav="issues" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+          <span data-nav-label>Issue Log</span>
+        </button>
         <div class="sidebar-foot">
           <div id="fx-box" style="margin-bottom:10px;">
             <div id="fx-box-title" style="font-weight:700;">參考匯率</div>
@@ -1514,7 +1518,7 @@
         if (state.lang !== "en" || s == null) return s;
         return String(s).replace(ZH_EN_RE, function (m) { return ZH_EN_MAP[m]; });
       }
-      var NAV_LABELS = { dashboard: ["總覽", "Dashboard"], cases: ["個案一覽", "Cases"], newcase: ["開新單", "New Case"], intake: ["落單認讀", "Order Intake"], invoices: ["發票", "Invoices"], statements: ["對帳單", "Statements"], quotations: ["報價", "Quotations"], suppliercheck: ["外判發票核對", "Supplier Invoice Check"], docs: ["文件", "Documents"], docsettings: ["文件生成設定", "Doc Generation Settings"], charges: ["收費項目", "Charge Items"], customers: ["客戶", "Customers"], suppliers: ["供應商與應付", "Suppliers & AP"], users: ["使用者管理", "User Management"], manual: ["使用手冊", "User Guide"] };
+      var NAV_LABELS = { dashboard: ["總覽", "Dashboard"], cases: ["個案一覽", "Cases"], newcase: ["開新單", "New Case"], intake: ["落單認讀", "Order Intake"], invoices: ["發票", "Invoices"], statements: ["對帳單", "Statements"], quotations: ["報價", "Quotations"], suppliercheck: ["外判發票核對", "Supplier Invoice Check"], docs: ["文件", "Documents"], docsettings: ["文件生成設定", "Doc Generation Settings"], charges: ["收費項目", "Charge Items"], customers: ["客戶", "Customers"], suppliers: ["供應商與應付", "Suppliers & AP"], users: ["使用者管理", "User Management"], manual: ["使用手冊", "User Guide"], issues: ["問題回報", "Issue Log"] };
       function noticeInfo() {
         if (state.refreshing && state.dataMode === "live") return { title: "正在更新資料…", text: "已寫入飛書，正在重新讀取最新資料；完成後會自動顯示，唔使手動重新整理。" + (state.workerVersion ? "（Worker " + state.workerVersion + "）" : ""), btn: "重新整理" };
         if (state.dataMode === "live") return { title: "已接駁飛書（即時數據）", text: "數據即時來自飛書 Base；於本網站進行的操作（開案、轉換狀態、落單開案）會直接寫入飛書。" + (state.workerVersion ? "（Worker " + state.workerVersion + "）" : ""), btn: "重新整理" };
@@ -3911,7 +3915,8 @@
         else if (state.view === "suppliers") html = viewSuppliers();
         else if (state.view === "users") html = viewUsers();
         else if (state.view === "manual") html = viewManual();
-        content.innerHTML = (state.view === "manual" || state.view === "statements" || state.view === "suppliers") ? html : trText(html);
+        else if (state.view === "issues") html = viewIssues();
+        content.innerHTML = (state.view === "manual" || state.view === "statements" || state.view === "suppliers" || state.view === "issues") ? html : trText(html);
         applyStaticLang();
         updateBadges();
         document.querySelectorAll(".nav-btn").forEach(function (b) {
@@ -6113,7 +6118,7 @@
         if (!AUTH.user || AUTH.user.role !== "管理員") return "<div class='card'><p>" + esc(tt("只有管理員可以管理使用者帳戶。", "Only administrators can manage user accounts.")) + "</p></div>";
         var h = "<div class='page-head'><div><h1>" + esc(tt("使用者管理與用戶清單", "User Management & Directory")) + "</h1><div class='sub'>" + esc(tt("管理系統登入帳戶、綁定電郵登入、重設密碼及查看操作紀錄", "Manage login accounts, Email sign-in addresses, password resets & audit logs")) + "</div></div>" +
           "<button type='button' class='btn ghost small' id='users-export-csv'>" + esc(tt("匯出用戶清單 CSV", "Export Users CSV")) + "</button></div>";
-        var menuKeys = ["dashboard", "cases", "quotations", "newcase", "intake", "invoices", "statements", "suppliercheck", "docs", "docsettings", "charges", "customers", "suppliers", "manual"];
+        var menuKeys = ["dashboard", "cases", "quotations", "newcase", "intake", "invoices", "statements", "suppliercheck", "docs", "docsettings", "charges", "customers", "suppliers", "manual", "issues"];
         var curTarget = MENU_TARGET || "__default__";
         var curHidden = (curTarget !== "__default__" && MENU_PER_USER && MENU_PER_USER[curTarget.toLowerCase()]) ? MENU_PER_USER[curTarget.toLowerCase()] : (MENU_DEFAULT_HIDDEN || []);
         var userOpts = '<option value="__default__"' + (curTarget === "__default__" ? " selected" : "") + '>' + esc(tt("所有一般用戶（預設）", "All Standard Users (Default)")) + '</option>';
@@ -6932,6 +6937,100 @@
       }
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAmBot);
       else initAmBot();
+    
+      var ISSUES_CACHE = { loaded: false, rows: [], notice: "" };
+      function loadIssues() {
+        return apiFetch("/api/issues").then(function (r) {
+          if (r && r.body && r.body.ok) ISSUES_CACHE.rows = r.body.issues || [];
+          ISSUES_CACHE.loaded = true;
+          if (state.view === "issues") render();
+        }).catch(function () { ISSUES_CACHE.loaded = true; });
+      }
+      function viewIssues() {
+        if (!ISSUES_CACHE.loaded) loadIssues();
+        var en = state.lang === "en";
+        var t = function (zh, eng) { return en ? eng : zh; };
+        var mods = ["登入/權限", "總覽/報表", "個案/開新單", "報價", "收費/發票", "對帳單", "落單認讀", "文件/PDF", "客戶/供應商", "系統助手", "其他"];
+        var sevs = ["高 (緊急)", "中 (一般)", "低 (建議)"];
+        var sts = ["待處理", "處理中", "已解決", "已關閉"];
+        var isAdmin = !!(AUTH && AUTH.user && AUTH.user.role === "管理員");
+        var rowsHtml = (ISSUES_CACHE.rows || []).map(function (it) {
+          var stCell = isAdmin
+            ? '<select data-issue-status="' + esc(it.recordId) + '" style="padding:3px 6px;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:12.5px">' +
+                sts.map(function (st) { return '<option value="' + st + '"' + (it.status === st ? " selected" : "") + '>' + st + '</option>'; }).join("") + '</select>'
+            : '<span class="badge">' + esc(it.status) + '</span>';
+          var sevCls = it.severity.indexOf("高") === 0 ? "badge-danger" : (it.severity.indexOf("低") === 0 ? "badge-grey" : "badge-warn");
+          return '<tr><td class="mono"><strong>' + esc(it.no || "—") + '</strong></td>' +
+            '<td>' + esc(it.desc) + (it.ref ? '<div class="small muted">Ref: <span class="mono">' + esc(it.ref) + '</span></div>' : '') + '</td>' +
+            '<td><span class="badge badge-info">' + esc(it.module) + '</span></td>' +
+            '<td><span class="badge ' + sevCls + '">' + esc(it.severity) + '</span></td>' +
+            '<td>' + stCell + '</td>' +
+            '<td>' + esc(it.reporter || "—") + '<div class="small muted">' + esc(it.date || "") + '</div></td>' +
+            '<td class="small">' + esc(it.resolution || "—") + '</td></tr>';
+        }).join("");
+        return '<div class="page-head"><div><h1>' + t("問題回報（Issue Log）", "Issue Log") + '</h1>' +
+          '<div class="sub">' + t("回報系統問題、建議或異常，即時同步至飛書 Issue Log 表跟進", "Report system issues or suggestions — synced live to Feishu Issue Log") + '</div></div>' +
+          '<button type="button" class="btn ghost small" id="issue-refresh-btn">' + t("重新整理", "Refresh") + '</button></div>' +
+          (ISSUES_CACHE.notice ? '<div class="gen-notice" style="margin-bottom:12px">' + esc(ISSUES_CACHE.notice) + '</div>' : '') +
+          '<div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">' + t("提交新問題 / 建議", "Report New Issue") + '</h3>' +
+          '<form id="issue-form"><div class="form-grid">' +
+          '<div class="field"><label for="iss-mod">' + t("所屬模組", "Module") + '</label><select id="iss-mod">' + mods.map(function (m) { return '<option value="' + m + '">' + m + '</option>'; }).join("") + '</select></div>' +
+          '<div class="field"><label for="iss-sev">' + t("嚴重程度", "Severity") + '</label><select id="iss-sev">' + sevs.map(function (sv) { return '<option value="' + sv + '"' + (sv.indexOf("中") === 0 ? " selected" : "") + '>' + sv + '</option>'; }).join("") + '</select></div>' +
+          '<div class="field"><label for="iss-ref">' + t("相關編號（可選，如 AMLA2612001）", "Related Ref No. (Optional)") + '</label><input id="iss-ref" type="text" placeholder="AMLA2612001 / AMQ2612001"></div>' +
+          '<div class="field wide"><label for="iss-desc">' + t("問題描述（必填）", "Issue Description (Required)") + '</label><textarea id="iss-desc" rows="2" placeholder="' + t("請描述遇到的情況或建議…", "Describe the issue or suggestion...") + '"></textarea></div>' +
+          '</div><button type="submit" class="btn primary" style="margin-top:10px">' + t("提交回報", "Submit Issue") + '</button></form></div>' +
+          '<div class="table-wrap"><table class="data"><thead><tr><th>' + t("編號", "No.") + '</th><th>' + t("問題描述", "Description") + '</th><th>' + t("模組", "Module") + '</th><th>' + t("嚴重程度", "Severity") + '</th><th>' + t("狀態", "Status") + '</th><th>' + t("回報人 / 日期", "Reporter / Date") + '</th><th>' + t("處理進度", "Resolution") + '</th></tr></thead><tbody>' +
+          (rowsHtml || '<tr><td colspan="7" class="muted">' + t("暫無問題紀錄。", "No issues reported yet.") + '</td></tr>') + '</tbody></table></div>';
+      }
+      document.addEventListener("submit", function (ev) {
+        if (!ev.target || ev.target.id !== "issue-form") return;
+        ev.preventDefault();
+        var desc = ((document.getElementById("iss-desc") || {}).value || "").trim();
+        if (!desc) { alert(tt("請輸入問題描述", "Please enter an issue description")); return; }
+        var payload = {
+          module: (document.getElementById("iss-mod") || {}).value || "其他",
+          severity: (document.getElementById("iss-sev") || {}).value || "中 (一般)",
+          ref: ((document.getElementById("iss-ref") || {}).value || "").trim(),
+          desc: desc
+        };
+        var tmpId = "tmp_iss_" + Date.now();
+        ISSUES_CACHE.rows.unshift({
+          recordId: tmpId, no: "ISS-…", desc: desc, module: payload.module,
+          severity: payload.severity, status: "待處理",
+          reporter: (AUTH && AUTH.user && (AUTH.user.displayName || AUTH.user.username)) || "",
+          date: todayStr(), ref: payload.ref, resolution: ""
+        });
+        ISSUES_CACHE.notice = "⚡ 問題已即時提交（正同步寫入飛書 Issue Log…）";
+        render();
+        apiJson("/api/issues", "POST", payload).then(function (r) {
+          if (r && r.body && r.body.ok) {
+            ISSUES_CACHE.notice = "✓ 已成功寫入飛書 Issue Log：" + (r.body.no || "");
+            loadIssues();
+          } else {
+            ISSUES_CACHE.rows = ISSUES_CACHE.rows.filter(function (x) { return x.recordId !== tmpId; });
+            ISSUES_CACHE.notice = "⚠ 提交失敗：" + apiErrorText(r, "error");
+            render();
+          }
+        }).catch(function () {
+          ISSUES_CACHE.rows = ISSUES_CACHE.rows.filter(function (x) { return x.recordId !== tmpId; });
+          ISSUES_CACHE.notice = "⚠ 網絡錯誤，提交失敗";
+          render();
+        });
+      });
+      document.addEventListener("click", function (ev) {
+        if (ev.target && ev.target.id === "issue-refresh-btn") { ISSUES_CACHE.notice = ""; loadIssues(); }
+      });
+      document.addEventListener("change", function (ev) {
+        var sel = ev.target && ev.target.closest ? ev.target.closest("[data-issue-status]") : null;
+        if (!sel) return;
+        var rid = sel.getAttribute("data-issue-status");
+        var st = sel.value;
+        apiJson("/api/issues/" + encodeURIComponent(rid), "PATCH", { status: st }).then(function (r) {
+          if (r && r.body && r.body.ok) {
+            ISSUES_CACHE.rows.forEach(function (x) { if (x.recordId === rid) x.status = st; });
+          }
+        });
+      });
     </script>
     <!-- ALPHA MASTER 系統助手 Bot -->
     <button type="button" id="am-bot-fab" title="ALPHA MASTER 系統助手 / Assistant">💬</button>
