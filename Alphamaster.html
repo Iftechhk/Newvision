@@ -3014,6 +3014,21 @@
         }
         h += "</div>";
 
+        if (state.dataMode === "live" && (c.type === "空運" || c.type === "海運")) {
+          var blDocLabel = c.type === "空運" ? "HAWB / MAWB" : "HBL";
+          var isAlreadyBl = c.status === "生成提單";
+          var bln = state.blNotice && state.blNotice.ref === c.ref ? state.blNotice : null;
+          var blBusyHere = state.blBusy && state.blBusyRef === c.ref;
+          h += '<div class="card" style="margin-top:14px"><h2 class="section-title">' + tt("生成提單 (B/L)", "Generate B/L") + '</h2>' +
+            '<p class="small muted" style="margin:0 0 12px">' + tt("一按將個案狀態轉為「生成提單」，即時觸發飛書自動化生成 " + blDocLabel + " 提單檔案（" + c.type + " · " + (c.dir || "出口") + "）。", "One-click sets Case Status to Generating B/L and triggers Feishu Automation to generate " + blDocLabel + " (" + trText(c.type) + " · " + trText(c.dir || "出口") + ").") + '</p>' +
+            (blBusyHere ? '<div class="gen-notice" style="margin-bottom:12px"><strong>⏳ ' + tt("正在同步更新飛書並觸發生成提單，請稍候（完成前請勿按其他按鈕）…", "Updating Feishu & triggering B/L generation, please wait...") + '</strong></div>' : '') +
+            (!blBusyHere && bln ? (bln.error
+              ? '<div class="alert-box" style="margin-bottom:12px"><span aria-hidden="true">⚠</span><span>' + tt("生成提單失敗：", "Generate B/L failed: ") + esc(bln.error) + '</span></div>'
+              : '<div class="gen-notice" style="margin-bottom:12px"><strong>✓ ' + esc(bln.msg) + '</strong></div>') : '') +
+            '<button class="btn" type="button" data-gen-bl="' + esc(c.recordId) + '" data-gen-bl-ref="' + esc(c.ref) + '"' + (blBusyHere ? ' disabled' : '') + '>' +
+            (blBusyHere ? tt("⏳ 正在更新並生成提單…", "⏳ Generating B/L…") : (isAlreadyBl ? tt("重新觸發生成提單", "Re-trigger Generate B/L") : tt("生成提單", "Generate B/L"))) + "</button></div>";
+        }
+
         h += '<h2 class="section-title">發票</h2>';
         if (state.dataMode === "live" && state.invoiceNotice && state.invoiceNotice.ref === ref) {
           var invn = state.invoiceNotice;
@@ -3045,20 +3060,6 @@
             } else {
               h += '<div class="note-box" style="margin-top:10px">本案未有向客收費，要先加入向客收費，先可以生成發票。</div>';
             }
-          }
-          if (c.type === "空運" || c.type === "海運") {
-            var blDocLabel = c.type === "空運" ? "HAWB / MAWB" : "HBL";
-            var isAlreadyBl = c.status === "生成提單";
-            var bln = state.blNotice && state.blNotice.ref === c.ref ? state.blNotice : null;
-            var blBusyHere = state.blBusy && state.blBusyRef === c.ref;
-            h += '<div class="card" style="margin-top:14px"><h2 class="section-title">' + tt("生成提單 (B/L)", "Generate B/L") + '</h2>' +
-              '<p class="small muted" style="margin:0 0 12px">' + tt("一按將個案狀態轉為「生成提單」，即時觸發飛書自動化生成 " + blDocLabel + " 提單檔案（" + c.type + " · " + (c.dir || "出口") + "）。", "One-click sets Case Status to Generating B/L and triggers Feishu Automation to generate " + blDocLabel + " (" + trText(c.type) + " · " + trText(c.dir || "出口") + ").") + '</p>' +
-              (blBusyHere ? '<div class="gen-notice" style="margin-bottom:12px"><strong>⏳ ' + tt("正在同步更新飛書並觸發生成提單，請稍候（完成前請勿按其他按鈕）…", "Updating Feishu & triggering B/L generation, please wait...") + '</strong></div>' : '') +
-              (!blBusyHere && bln ? (bln.error
-                ? '<div class="alert-box" style="margin-bottom:12px"><span aria-hidden="true">⚠</span><span>' + tt("生成提單失敗：", "Generate B/L failed: ") + esc(bln.error) + '</span></div>'
-                : '<div class="gen-notice" style="margin-bottom:12px"><strong>✓ ' + esc(bln.msg) + '</strong></div>') : '') +
-              '<button class="btn" type="button" data-gen-bl="' + esc(c.recordId) + '" data-gen-bl-ref="' + esc(c.ref) + '"' + (blBusyHere ? ' disabled' : '') + '>' +
-              (blBusyHere ? tt("⏳ 正在更新並生成提單…", "⏳ Generating B/L…") : (isAlreadyBl ? tt("重新觸發生成提單", "Re-trigger Generate B/L") : tt("生成提單", "Generate B/L"))) + "</button></div>";
           }
         }
 
@@ -5536,7 +5537,7 @@
       document.addEventListener("click", function (ev) {
         if (ev.target && ev.target.id === "preview-overlay") { closePreview(); return; }
         if (ev.target && ev.target.closest && ev.target.closest("[data-file-link]")) return;
-        var t = ev.target.closest("[data-nav],[data-nav-go],[data-open-case],[data-clone-case],[data-copy-wa],[data-toggle-lock],[data-email-quote],[data-email-inv],[data-email-stmt],[data-seg],[data-newtype],[data-open-intake],[data-ai-demo],[data-ai-reset],[data-ai-open],[data-reset-triggers],[data-preview-doc],[data-preview-invoice],[data-close-preview],[data-check-bill],[data-clear-supplier],[data-notice-refresh],[data-del-charge],[data-gen-invoice],[data-action]");
+        var t = ev.target.closest("[data-nav],[data-nav-go],[data-open-case],[data-clone-case],[data-copy-wa],[data-toggle-lock],[data-email-quote],[data-email-inv],[data-email-stmt],[data-seg],[data-newtype],[data-open-intake],[data-ai-demo],[data-ai-reset],[data-ai-open],[data-reset-triggers],[data-preview-doc],[data-preview-invoice],[data-close-preview],[data-check-bill],[data-clear-supplier],[data-notice-refresh],[data-del-charge],[data-gen-bl],[data-gen-invoice],[data-action]");
         if (!t) return;
         if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "toggle-charge-card") { state.chargeCardOpen = !state.chargeCardOpen; render(); }
         else if (t.hasAttribute("data-action") && t.getAttribute("data-action") === "toggle-pay") { togglePay(t.getAttribute("data-invoice-id"), t.getAttribute("data-next-pay")); }
