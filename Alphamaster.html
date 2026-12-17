@@ -2544,6 +2544,7 @@
             : "") + "</tr>";
       }
       function caseTable(list, showMoney, sortable) {
+        showMoney = false;
         var th = function (key, label, right) {
           if (!sortable) return "<th" + (right ? " style='text-align:right'" : "") + ">" + label + "</th>";
           var active = state.caseSortKey === key;
