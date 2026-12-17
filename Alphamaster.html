@@ -2045,7 +2045,7 @@
           SUPPLIERS = bodies.suppliers.suppliers.map(normSupplier);
           SUPPLIERS_FETCHED = true;
         }
-        if (bodies.fx && bodies.fx.rates) FX_HKD = bodies.fx.rates;
+        if (bodies.fx && bodies.fx.rates) FX_HKD = Object.assign({ HKD: 1, CNY: 1.15, USD: 7.88, EUR: 8.5 }, bodies.fx.rates);
         state.openedIntakes = {};
         rebuildTotals();
         DOCGEN = deriveDocGen();
@@ -3750,7 +3750,7 @@
       }
 
       /* ---------- 收費項目 ---------- */
-      var FX_HKD = { CNY: 1.15, USD: 7.88 };
+      var FX_HKD = { HKD: 1, CNY: 1.15, USD: 7.88, EUR: 8.5 };
       /* 參考匯率：飛書「Exchange rate」表嘅現行值（load 後會俾 /api/fx 覆蓋）；冇設定嘅幣種當 1 */
       function refRate(curr) { return FX_HKD[curr] || 1; }
       /* 左邊欄常駐「參考匯率」小格：跟 FX_HKD 現行值（/api/fx 載入後自動更新） */
