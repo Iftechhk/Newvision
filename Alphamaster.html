@@ -3942,6 +3942,10 @@
       var LAST_RENDER_KEY = "";
       function render() {
         if (typeof applyMenuVisibility === "function") applyMenuVisibility();
+        try {
+          var h = state.view === "detail" && state.detailRef ? ("#case/" + encodeURIComponent(state.detailRef)) : ("#" + (state.view || "dashboard"));
+          if (location.hash !== h && history && history.replaceState) history.replaceState(null, "", h);
+        } catch (e) {}
         updateFxBox();
         /* 同一頁面嘅原地更新（展開表格、改狀態等）要保留捲動位置，
            唔好下下彈返上頂；只有真正轉頁／轉個案先返去頂部。 */
@@ -7153,6 +7157,28 @@
             render();
           }
         });
+      });
+    
+      (function () {
+        var h = (location.hash || "").replace(/^#/, "");
+        if (!h) return;
+        if (h.indexOf("case/") === 0) {
+          state.view = "detail";
+          state.detailRef = decodeURIComponent(h.slice(5));
+        } else if (NAV_LABELS && NAV_LABELS[h]) {
+          state.view = h;
+        }
+      })();
+      window.addEventListener("hashchange", function () {
+        var h = (location.hash || "").replace(/^#/, "");
+        if (h.indexOf("case/") === 0) {
+          state.view = "detail";
+          state.detailRef = decodeURIComponent(h.slice(5));
+          render();
+        } else if (NAV_LABELS && NAV_LABELS[h] && state.view !== h) {
+          state.view = h;
+          render();
+        }
       });
     </script>
     <!-- ALPHA MASTER 系統助手 Bot -->
