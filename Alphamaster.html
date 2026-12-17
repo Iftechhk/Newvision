@@ -638,9 +638,28 @@
           height: min(74dvh, 520px);
         }
       }
+      #am-top-bar {
+        position: fixed; top: 0; left: 0; height: 3px; width: 0%; z-index: 9999;
+        background: linear-gradient(90deg, #38bdf8, #0284c7, #34d399);
+        transition: width .25s ease, opacity .25s ease; opacity: 0; pointer-events: none;
+      }
+      #am-toast {
+        position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-16px);
+        z-index: 9998; padding: 10px 18px; border-radius: 99px;
+        font-size: 13.5px; font-weight: 700; color: #fff; background: #0f172a;
+        box-shadow: 0 10px 30px rgba(15,23,42,.35); border: 1px solid rgba(148,163,184,.25);
+        opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+        max-width: calc(100vw - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      #am-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      #am-toast.ok { background: #059669; border-color: #34d399; }
+      #am-toast.err { background: #dc2626; border-color: #f87171; }
+      #am-toast.busy { background: #0369a1; border-color: #38bdf8; }
     </style>
   </head>
   <body>
+    <div id="am-top-bar"></div>
+    <div id="am-toast" role="status" aria-live="polite"></div>
     <div class="layout">
       <aside class="sidebar mob-collapsed" id="sidebar">
         <div class="brand-block">
@@ -1765,7 +1784,27 @@
 
       /* ---------- 飛書即時接駁（Worker API；失敗跌返快照） ---------- */
       var API_BASE = "https://alpha-master-api.alphamaster.workers.dev";
+      var AM_INFLIGHT = 0, AM_TOAST_TIMER = null;
+      function showToast(msg, kind, ms) {
+        var el = document.getElementById("am-toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.className = "show " + (kind || "ok");
+        if (AM_TOAST_TIMER) clearTimeout(AM_TOAST_TIMER);
+        if (ms !== 0) AM_TOAST_TIMER = setTimeout(function () { el.className = ""; }, ms || 2600);
+      }
+      function amBarStep(delta) {
+        AM_INFLIGHT = Math.max(0, AM_INFLIGHT + delta);
+        var bar = document.getElementById("am-top-bar");
+        if (!bar) return;
+        if (AM_INFLIGHT > 0) { bar.style.opacity = "1"; bar.style.width = "72%"; }
+        else { bar.style.width = "100%"; setTimeout(function () { if (AM_INFLIGHT === 0) { bar.style.opacity = "0"; setTimeout(function () { if (AM_INFLIGHT === 0) bar.style.width = "0%"; }, 260); } }, 180); }
+      }
       function apiFetch(path, opts) {
+        var m = ((opts && opts.method) || "GET").toUpperCase();
+        var isWrite = (m === "POST" || m === "PATCH" || m === "PUT" || m === "DELETE") && path.indexOf("/api/audit") !== 0;
+        amBarStep(1);
+        if (isWrite) showToast(tt("⏳ 正在同步寫入飛書…", "⏳ Saving to Feishu…"), "busy", 0);
         var ctrl = ("AbortController" in window) ? new AbortController() : null;
         var init = opts || {};
         var isWrite = !!(init.method && init.method !== "GET");
@@ -1781,9 +1820,19 @@
               if (res.status === 401) onAuthLost();
               else if (res.status === 403 && body && body.error === "password_change_required") showAuthOverlay("chg");
             }
+            amBarStep(-1);
+            if (isWrite) {
+              if (res.ok && (!body || body.ok !== false)) showToast(tt("✓ 已完成並同步寫入飛書", "✓ Saved & synced to Feishu"), "ok", 2400);
+              else showToast(tt("⚠ 操作未完成：" + ((body && (body.message || body.error)) || res.status), "⚠ Failed: " + ((body && (body.message || body.error)) || res.status)), "err", 4200);
+            }
             return { status: res.status, body: body || {} };
           });
-        }).catch(function (e) { if (timer) clearTimeout(timer); throw e; });
+        }).catch(function (e) {
+          if (timer) clearTimeout(timer);
+          amBarStep(-1);
+          if (isWrite) showToast(tt("⚠ 網絡連線失敗，請重試", "⚠ Network error — please retry"), "err", 4200);
+          throw e;
+        });
       }
       function apiJson(path, method, payload) {
         return apiFetch(path, { method: method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) });
