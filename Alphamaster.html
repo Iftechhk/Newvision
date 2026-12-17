@@ -6939,7 +6939,7 @@
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAmBot);
       else initAmBot();
     
-      var ISSUES_CACHE = { loaded: false, rows: [], notice: "" };
+      var ISSUES_CACHE = { loaded: false, rows: [], notice: "", sortKey: "no", sortDir: -1 };
       function updateIssueBadge() {
         var b = document.getElementById("badge-issues");
         if (!b) return;
@@ -6966,7 +6966,21 @@
         var sevs = ["高 (緊急)", "中 (一般)", "低 (建議)"];
         var sts = ["待處理", "處理中", "已解決", "已關閉"];
         var isAdmin = !!(AUTH && AUTH.user && AUTH.user.role === "管理員");
-        var rowsHtml = (ISSUES_CACHE.rows || []).map(function (it) {
+        var sevRank = { "高 (緊急)": 3, "中 (一般)": 2, "低 (建議)": 1 };
+        var stRank = { "待處理": 1, "處理中": 2, "已解決": 3, "已關閉": 4 };
+        var sortedRows = (ISSUES_CACHE.rows || []).slice().sort(function (a, b) {
+          var k = ISSUES_CACHE.sortKey || "no", d = ISSUES_CACHE.sortDir || -1;
+          var va = k === "severity" ? (sevRank[a.severity] || 0) : k === "status" ? (stRank[a.status] || 0) : String(a[k] || "");
+          var vb = k === "severity" ? (sevRank[b.severity] || 0) : k === "status" ? (stRank[b.status] || 0) : String(b[k] || "");
+          if (va < vb) return -1 * d;
+          if (va > vb) return 1 * d;
+          return 0;
+        });
+        var ith = function (k, lbl) {
+          var arr = ISSUES_CACHE.sortKey === k ? (ISSUES_CACHE.sortDir === 1 ? " ▲" : " ▼") : "";
+          return '<th><button type="button" class="sort-th" data-iss-sort="' + k + '">' + lbl + arr + '</button></th>';
+        };
+        var rowsHtml = sortedRows.map(function (it) {
           var stCell = isAdmin
             ? '<select data-issue-status="' + esc(it.recordId) + '" style="padding:3px 6px;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:12.5px">' +
                 sts.map(function (st) { return '<option value="' + st + '"' + (it.status === st ? " selected" : "") + '>' + st + '</option>'; }).join("") + '</select>'
@@ -6994,7 +7008,7 @@
           '<div class="field"><label for="iss-file">' + t("截圖 / 附件（可選，PNG/JPG/PDF）", "Screenshot / File (Optional)") + '</label><input id="iss-file" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,image/*,application/pdf" style="padding:6px"></div>' +
           '<div class="field wide"><label for="iss-desc">' + t("問題描述（必填）", "Issue Description (Required)") + '</label><textarea id="iss-desc" rows="2" placeholder="' + t("請描述遇到的情況或建議…", "Describe the issue or suggestion...") + '"></textarea></div>' +
           '</div><button type="submit" class="btn primary" style="margin-top:10px">' + t("提交回報", "Submit Issue") + '</button></form></div>' +
-          '<div class="table-wrap"><table class="data"><thead><tr><th>' + t("編號", "No.") + '</th><th>' + t("問題描述", "Description") + '</th><th>' + t("模組", "Module") + '</th><th>' + t("嚴重程度", "Severity") + '</th><th>' + t("狀態", "Status") + '</th><th>' + t("回報人 / 日期", "Reporter / Date") + '</th><th>' + t("處理進度", "Resolution") + '</th></tr></thead><tbody>' +
+          '<div class="table-wrap"><table class="data"><thead><tr>' + ith("no", t("編號", "No.")) + '<th>' + t("問題描述", "Description") + '</th>' + ith("module", t("模組", "Module")) + ith("severity", t("嚴重程度", "Severity")) + ith("status", t("狀態", "Status")) + ith("date", t("回報人 / 日期", "Reporter / Date")) + '<th>' + t("處理進度", "Resolution") + '</th></tr></thead><tbody>' +
           (rowsHtml || '<tr><td colspan="7" class="muted">' + t("暫無問題紀錄。", "No issues reported yet.") + '</td></tr>') + '</tbody></table></div>';
       }
       document.addEventListener("submit", function (ev) {
@@ -7046,6 +7060,14 @@
       });
       document.addEventListener("click", function (ev) {
         if (ev.target && ev.target.id === "issue-refresh-btn") { ISSUES_CACHE.notice = ""; loadIssues(); }
+        var sBtn = ev.target && ev.target.closest ? ev.target.closest("[data-iss-sort]") : null;
+        if (sBtn) {
+          var k = sBtn.getAttribute("data-iss-sort");
+          if (ISSUES_CACHE.sortKey === k) ISSUES_CACHE.sortDir = -ISSUES_CACHE.sortDir;
+          else { ISSUES_CACHE.sortKey = k; ISSUES_CACHE.sortDir = -1; }
+          render();
+          return;
+        }
         var rsBtn = ev.target && ev.target.closest ? ev.target.closest("[data-issue-res-save]") : null;
         if (rsBtn) {
           var rid = rsBtn.getAttribute("data-issue-res-save");
