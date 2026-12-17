@@ -2306,7 +2306,7 @@
       /* 發票只留一個「查看」連結去 Invoice 檔案欄（有原檔先出連結；冇原檔先留預覽掣開模擬預覽） */
       function invoiceViewLink(inv, gi) {
         var f = invoiceFileOf(inv);
-        if (f) return "<a class='preview-link' data-file-link target='_blank' rel='noopener' href='" + esc(fileUrlOf(f.token, f.extra)) + "'>查看</a>";
+        if (f) return "<a class='preview-link' data-file-link target='_blank' rel='noopener' href='" + esc(fileUrlOf(f.token, f.extra)) + "'>" + tt("查看原檔", "View Original") + "</a>";
         return "<button type='button' class='preview-link' data-preview-invoice='" + gi + "'>預覽發票</button>";
       }
       function previewDocBtn(d, gi) {
